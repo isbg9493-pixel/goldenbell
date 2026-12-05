@@ -49,3 +49,18 @@ input:focus,textarea:focus,select:focus{border-color:var(--gold)}
 .fail{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .fail h2{margin:0;font-size:30px}
 .fail p{color:var(--sub);font-size:18px;max-width:560px;line-height:1.6;word-break:keep-all}
+/* ── 참가자 무대 (캐릭터) — 진행·학생 화면 공통 ── */
+.stage{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;margin-top:14px}
+.actor{position:relative;width:var(--aw,110px);text-align:center;transition:transform .2s}
+.actor .av{display:block;width:100%;height:auto;overflow:visible}
+.actor .anm{font-size:calc(var(--aw,110px) * .13 + 4px);font-weight:800;margin-top:-2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 6px;border-radius:99px;background:rgba(0,0,0,.28)}
+.actor.out .anm{color:#7b84a8;text-decoration:line-through}
+.actor.anim{animation:raise .6s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--d,0ms)}
+@keyframes raise{0%{transform:translateY(30px) scale(.85);opacity:0}100%{transform:none;opacity:1}}
+.actor.ok.anim{animation:raise .6s cubic-bezier(.2,1.5,.4,1) both,hop .7s ease calc(var(--d,0ms) + .6s) 2}
+@keyframes hop{0%,100%{transform:none}40%{transform:translateY(-12%)}}
+.actor.no.anim{animation:raise .6s cubic-bezier(.2,1.5,.4,1) both,nope .5s ease calc(var(--d,0ms) + .6s)}
+@keyframes nope{0%,100%{transform:none}25%{transform:translateX(-5%)}75%{transform:translateX(5%)}}
+.abadge{position:absolute;top:2%;right:4%;font-size:calc(var(--aw,110px) * .22);z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.stage.cheer{margin:8px 0}
+.stage.cheer .actor .anm{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2a1a00}

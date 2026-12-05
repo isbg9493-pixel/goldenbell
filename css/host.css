@@ -181,3 +181,7 @@ details.sgrp:first-child>summary{margin-top:0}
 .mixinfo{font-size:15px;color:#dfe5ff;margin:2px 0 6px}
 .mixinfo b{color:var(--gold)}
 .mixs{display:inline-block;background:rgba(255,213,74,.12);border-radius:99px;padding:2px 10px;margin:2px 2px}
+.lobbypeople{margin-top:10px;max-height:46vh;overflow:auto}
+.lobbypeople .actor{cursor:pointer}
+.lobbypeople .actor:hover{transform:translateY(-4px)}
+.revealstage{margin:4px 0 10px}

@@ -178,7 +178,7 @@ function makeV() {
   var players = {};
   Object.keys(roster).forEach(function (u) {
     var s = stats[u] || {};
-    players[u] = { n: roster[u].n, j: roster[u].j || 0, alive: s.alive !== false, out: s.out || 0, ok: s.ok || 0, sc: s.sc || 0, pl: s.pl || 0, t: s.t || '' };
+    players[u] = { n: roster[u].n, g: roster[u].g === 'f' ? 'f' : 'm', j: roster[u].j || 0, alive: s.alive !== false, out: s.out || 0, ok: s.ok || 0, sc: s.sc || 0, pl: s.pl || 0, t: s.t || '' };
   });
   var teamsObj = L.teams || {};
   var teams = Object.keys(teamsObj).map(function (id) { var t = teamsObj[id]; return { id: id, name: t.name, color: t.color, leader: t.leader || '', named: !!t.named, o: t.o || 0 }; })
@@ -566,8 +566,58 @@ function chipsHtml(mode) {
   }).join('');
 }
 
+/* ── 무대: 참가자를 캐릭터로 (js/avatar.js) ── 버튼으로 예전 이름표(chips)와 바꿀 수 있다 */
+function stageOn() { return store('gb_stage') !== false; }
+function toggleStage() { store('gb_stage', !stageOn()); $('stageBtn').textContent = stageOn() ? '🏷 이름표로' : '🧑‍🎓 캐릭터로'; render(true); }
+function actorSize(n) { return n <= 8 ? 160 : n <= 14 ? 132 : n <= 20 ? 118 : n <= 30 ? 104 : 86; }
+/** mode: lobby | q(문제 중) | r(정답 공개) — 한 명씩 자세·표정·보드판 정하기 */
+function actorOf(p, mode, anim, i) {
+  var tm = V.teamMode && teamById(p.t), cap = tm ? tm.color : null;
+  var survival = V.cfg && V.cfg.mode === 'survival' && V.phase !== 'placement';
+  var o = { g: p.g, cap: cap, pose: 'show', face: 'smile', board: { kind: 'text', text: p.n } }, cls = 'actor', badge = '';
+  var outBefore = survival && !p.alive && !(mode === 'r' && V.rv && V.rv.outNow.indexOf(p.pid) >= 0);
+  if (mode === 'q') {
+    var sub = V.submitted.indexOf(p.pid) >= 0;
+    o.board = sub ? { kind: 'mark', text: '✔', color: '#1f8f55' } : { kind: 'mark', text: '?', color: '#9aa3b8' };
+    o.face = sub ? 'smile' : 'think';
+    if (outBefore) { o.pose = 'out'; o.face = 'sad'; cls += ' out'; }
+  } else if (mode === 'r') {
+    var r = (V.rv && V.rv.res && V.rv.res[p.pid]) || null;
+    if (r) {
+      var ok = !!r[0], counted = !!r[2];
+      o.board = AV.answerBoard(V.qp.type, r[1], counted ? (ok ? 'ok' : 'no') : '');
+      o.face = ok ? 'happy' : 'sad';
+      if (!counted || outBefore) { o.pose = 'out'; cls += ' out'; }
+      else { cls += ok ? ' ok' : ' no'; badge = '<span class="abadge ' + (ok ? 'ok' : 'no') + '">' + (ok ? '⭕' : '❌') + '</span>'; }
+    } else o.board = { kind: 'mark', text: '…', color: '#9aa3b8' };
+  } else if (outBefore) { o.pose = 'out'; cls += ' out'; }
+  if (anim) cls += ' anim';
+  var kick = mode === 'lobby' ? ' onclick="kick(\'' + p.pid + '\',\'' + esc(p.n).replace(/'/g, '') + '\')" title="눌러서 내보내기"' : '';
+  return '<div class="' + cls + '" style="--d:' + (i * 45) + 'ms"' + kick + '>' + badge + AV.svg(o) +
+    '<div class="anm"' + (cap ? ' style="box-shadow:inset 0 -3px 0 ' + cap + '"' : '') + '>' + esc(p.n) + '</div></div>';
+}
+function stageHtml(mode, anim) {
+  var ps = players();
+  if (!ps.length) return '<span class="muted">아직 들어온 학생이 없어요.</span>';
+  if (V.teamMode) {   // 팀전이면 팀끼리 모아 앉힌다
+    var order = {}; V.teams.forEach(function (t, i) { order[t.id] = i; });
+    ps.sort(function (a, b) { return (order[a.t] == null ? 99 : order[a.t]) - (order[b.t] == null ? 99 : order[b.t]) || a.j - b.j; });
+  }
+  var w = mode === 'lobby' ? Math.min(96, actorSize(ps.length)) : actorSize(ps.length);
+  return '<div class="stage" style="--aw:' + w + 'px">' + ps.map(function (p, i) { return actorOf(p, mode, anim, i); }).join('') + '</div>';
+}
+/** 참가자 칸: 캐릭터 무대 또는 이름표 */
+function peopleHtml(mode, anim) { return stageOn() ? stageHtml(mode, anim) : '<div class="chips">' + chipsHtml(mode) + '</div>'; }
+/** 우승자 무대: 두 팔 들고 환호 */
+function cheerHtml(list, boardOf) {
+  return '<div class="stage cheer" style="--aw:' + Math.max(110, Math.min(170, actorSize(list.length) + 20)) + 'px">' + list.map(function (p, i) {
+    var tm = V.teamMode && teamById(p.t);
+    return '<div class="actor anim" style="--d:' + (i * 90) + 'ms">' + AV.svg({ g: p.g, cap: tm ? tm.color : null, pose: 'cheer', face: 'happy', board: { kind: 'text', text: boardOf(p, i) } }) + '<div class="anm">' + esc(p.n) + '</div></div>';
+  }).join('') + '</div>';
+}
+
 function updateLive() {
-  var c = $('chips'); if (c) c.innerHTML = chipsHtml(V.status === 'question' ? 'q' : V.status === 'reveal' ? 'r' : 'lobby');
+  var c = $('people'); if (c) c.innerHTML = peopleHtml(V.status === 'question' ? 'q' : V.status === 'reveal' ? 'r' : 'lobby', false);
   if (V.status === 'lobby' && $('joinCount')) $('joinCount').textContent = players().length;
   if (V.status === 'lobby') renderTeamPanel();
   if (V.status === 'teams') {
@@ -734,7 +784,7 @@ function renderTeamPanel() {
   if (tm) h += '<span>팀 수 <select id="teamCnt" onchange="saveTeamOpts();setTeamMode(true)">' + [2, 3, 4, 5, 6, 7, 8].map(function (n) { return '<option' + (n === V.teams.length ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></span>';
   h += '</div>';
   if (!tm) {
-    h += '<div class="chips" id="chips" style="justify-content:center;margin-top:12px">' + chipsHtml('lobby') + '</div></div>';
+    h += '<div id="people" class="lobbypeople">' + peopleHtml('lobby', false) + '</div>' + (stageOn() ? '<div class="muted" style="font-size:13px;text-align:center">캐릭터를 누르면 내보낼 수 있어요</div>' : '') + '</div>';
     box.innerHTML = h;
     $('mode').disabled = false;
     $('startBtn').textContent = '🔔 골든벨 시작';
@@ -871,7 +921,7 @@ function renderQuestion() {
     '<div class="qbox"><div><div class="qtext">' + esc(qp.q) + '</div>' + imgHtml(qp) + bodyHtml(qp) + '</div>' +
     '<div class="timer" id="timer"><svg width="220" height="220"><circle cx="110" cy="110" r="96" stroke="rgba(255,255,255,.12)" stroke-width="16" fill="none"/>' +
     '<circle id="ring" cx="110" cy="110" r="96" stroke="var(--gold)" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="0"/></svg><div class="num" id="tnum">' + qp.sec + '</div></div></div>' +
-    '<div class="bar"><span class="stat" id="subCount"></span><div class="chips" id="chips" style="flex:1">' + chipsHtml('q') + '</div></div>' +
+    '<div class="bar"><span class="stat" id="subCount"></span></div><div id="people">' + peopleHtml('q', false) + '</div>' +
     '<div class="actions"><button class="btn" onclick="endGame()">게임 끝내기</button><button class="btn gold" onclick="reveal()">정답 공개 ▶</button></div>' +
     '</div>';
   updateLive();
@@ -918,13 +968,14 @@ function renderReveal(prev) {
   var last = V.idx + 1 >= V.total;
   $('stage').innerHTML =
     '<div class="fadein">' + qHeadHtml(qp) +
-    '<div class="qtext" style="font-size:clamp(24px,2.4vw,38px);margin-top:12px">' + esc(qp.q) + '</div>' + '<div class="reveal">' + imgHtml(qp) + '</div>' + bodyHtml(qp, right || '-') +
+    '<div class="qtext" style="font-size:clamp(24px,2.4vw,38px);margin-top:12px">' + esc(qp.q) + '</div>' + '<div class="reveal">' + imgHtml(qp) + '</div>' +
+    (stageOn() ? '<div id="people" class="revealstage">' + peopleHtml('r', true) + '</div>' : bodyHtml(qp, right || '-')) +
     '<div class="grid2" style="margin-top:6px">' +
     '<div><div class="anscard flip"><div class="lbl">정답</div><div class="ans">' + esc(rv.answer) + '</div>' + (arr(rv.alts).length ? '<div class="alts">함께 인정: ' + esc(arr(rv.alts).join(', ')) + '</div>' : '') + '</div>' +
     (rv.exp ? '<div class="exp fadein" style="animation-delay:.5s"><b>해설</b> ' + esc(rv.exp) + '</div>' : '') + '</div>' +
     '<div><div id="rvStat"></div><div id="rvTeams"></div><div id="rvGroups" style="margin-top:10px"></div></div>' +
     '</div>' +
-    '<div class="bar"><div class="chips" id="chips" style="flex:1">' + chipsHtml('r') + '</div></div>' +
+    (stageOn() ? '' : '<div class="bar"><div id="people" style="flex:1">' + peopleHtml('r', false) + '</div></div>') +
     '<div class="actions">' +
     (V.cfg.mode === 'survival' && V.phase !== 'placement' ? '<button class="btn" onclick="revive()">💫 패자부활</button>' : '') +
     '<button class="btn" onclick="endGame()">' + (V.phase === 'placement' ? '여기까지 보고 팀 발표' : '게임 끝내기') + '</button>' +
@@ -991,13 +1042,15 @@ function renderFinal() {
   var ranked = ps.slice().sort(function (a, b) { return survival ? ((b.alive ? 1 : 0) - (a.alive ? 1 : 0) || (b.ok || 0) - (a.ok || 0)) : ((b.sc || 0) - (a.sc || 0) || (b.ok || 0) - (a.ok || 0)); });
   var played = V.played, head;
   if (survival && winners.length) {
-    head = '<div class="pop">' + bellSVG(260) + '</div><h1 class="title glow">골든벨을 울렸어요!</h1>' +
+    head = '<div class="pop">' + bellSVG(stageOn() ? 130 : 260) + '</div><h1 class="title glow">골든벨을 울렸어요!</h1>' +
       '<p class="subtitle" style="font-size:24px">' + played + '문제를 끝까지 통과한 ' + winners.length + '명</p>' +
-      '<div class="winners">' + winners.map(function (w) { return '<span class="pop">' + esc(w.n) + '</span>'; }).join('') + '</div>';
+      (stageOn() ? cheerHtml(winners, function () { return '골든벨!'; }) : '<div class="winners">' + winners.map(function (w) { return '<span class="pop">' + esc(w.n) + '</span>'; }).join('') + '</div>');
   } else if (survival) {
     head = '<h1 class="title">수고했어요!</h1><p class="subtitle" style="font-size:24px">이번에는 골든벨을 울린 사람이 없어요. 다음에 다시 도전!</p>';
   } else {
-    head = '<div class="pop">' + bellSVG(200) + '</div><h1 class="title glow">최종 순위</h1><div class="winners">' + ranked.slice(0, 3).map(function (w, i) { return '<span class="pop">' + ['🥇', '🥈', '🥉'][i] + ' ' + esc(w.n) + ' ' + (w.sc || 0) + '점</span>'; }).join('') + '</div>';
+    head = '<div class="pop">' + bellSVG(stageOn() ? 120 : 200) + '</div><h1 class="title glow">최종 순위</h1>' + (stageOn()
+      ? cheerHtml(ranked.slice(0, 3), function (p, i) { return (i + 1) + '등 ' + (p.sc || 0) + '점'; })
+      : '<div class="winners">' + ranked.slice(0, 3).map(function (w, i) { return '<span class="pop">' + ['🥇', '🥈', '🥉'][i] + ' ' + esc(w.n) + ' ' + (w.sc || 0) + '점</span>'; }).join('') + '</div>');
   }
   $('stage').innerHTML = '<div class="center fadein" style="min-height:80vh">' + head +
     '<table class="rank" style="margin-top:16px">' + ranked.slice(0, 15).map(function (p, i) {
@@ -1017,7 +1070,7 @@ function renderTeamFinal() {
     '<div class="pop">' + bellSVG(200) + '</div>' +
     '<h1 class="title glow"' + (wins.length > 1 ? ' style="font-size:clamp(34px,4vw,60px)"' : '') + '>🏆 ' + wins.map(function (t) { return esc(t.name); }).join(' · ') + (wins.length > 1 ? ' 공동 우승!' : ' 우승!') + '</h1>' +
     '<p class="subtitle" style="font-size:22px">팀원 평균 <b style="color:var(--gold)">' + win.avg + '점</b> · ' + played + '문제</p>' +
-    '<div class="winners">' + ms.map(function (p) { return '<span class="pop" style="background:' + (teamById(p.t) || win).color + '">' + esc(p.n) + '</span>'; }).join('') + '</div>' +
+    (stageOn() ? cheerHtml(ms, function () { return '우승!'; }) : '<div class="winners">' + ms.map(function (p) { return '<span class="pop" style="background:' + (teamById(p.t) || win).color + '">' + esc(p.n) + '</span>'; }).join('') + '</div>') +
     '<div class="card" style="width:min(900px,94vw);margin-top:10px"><h3>팀 순위</h3>' + teamBarsHtml(st, true) + '</div>' +
     '<div class="muted">팀별 최고 득점: ' + mvps.map(function (x) { return '<b style="color:' + x.t.color + '">' + esc(x.t.name) + '</b> ' + esc(x.m.n) + '(' + (x.m.sc || 0) + '점)'; }).join(' · ') + '</div>' +
     '<div class="actions" style="justify-content:center"><button class="btn" onclick="toRooms()">방 목록</button><button class="btn gold" onclick="act(\'hostNewGame\')">🔁 같은 팀으로 새 게임</button></div>' +
@@ -1080,6 +1133,7 @@ function toggleMute() { SFX.setMute(!SFX.isMuted()); $('muteBtn').textContent = 
 
 /* ════════════ 시작 ════════════ */
 $('loginBell').innerHTML = bellSVG(150);
+$('stageBtn').textContent = stageOn() ? '🏷 이름표로' : '🧑‍🎓 캐릭터로';
 fbReady.then(async function () {
   if (await isHostNow()) afterLogin(); else show('scrLogin');
 }, function (e) { fbFail(e); });

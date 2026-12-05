@@ -46,7 +46,7 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
   const code = Object.keys(getAt('roomMeta'))[0];
   console.log('room', code, getAt('rooms/' + code + '/live').status);
   const S = ['A', 'B', 'C'].map((n, i) => { const w = page('index.html', 'U' + n, 'stu' + n, '?r=' + code); return w; });
-  for (const [i, w] of S.entries()) { w.document.getElementById('name').value = (i + 1) + ' 학생' + 'ABC'[i]; await w.join(); }
+  for (const [i, w] of S.entries()) { w.document.getElementById('name').value = (i + 1) + ' 학생' + 'ABC'[i]; await w.join(); if (i === 0) console.log('join without char ->', txt(w, 'joinErr')); w.pickG(i % 2 ? 'f' : 'm'); await w.join(); }
   await sleep(150);
   console.log('roster', Object.values(getAt('rooms/' + code + '/roster')).map(x => x.n), 'stats', Object.keys(getAt('rooms/' + code + '/stats') || {}).length);
   console.log('host chips:', txt(H, 'chips'));

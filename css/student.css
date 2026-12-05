@@ -53,3 +53,10 @@
 .mytm{margin-top:8px;font-size:18px}
 .reviveFx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:600;background:rgba(5,10,30,.7);font-size:clamp(40px,11vw,90px);font-weight:900;color:var(--gold)}
 .qimg{display:block;max-width:100%;max-height:32vh;border-radius:16px;margin:0 auto 14px;background:#fff;object-fit:contain}
+/* 캐릭터 */
+.gpick{display:flex;gap:14px;justify-content:center}
+.gbtn{width:min(150px,38vw);background:rgba(255,255,255,.06);border:3px solid var(--line);border-radius:22px;padding:8px 6px 0}
+.gbtn.on{border-color:var(--gold);background:rgba(255,213,74,.16)}
+.gbtn .av{width:100%;height:auto;display:block}
+.meav{width:min(190px,46vw);margin:0 auto}
+.meav .av{width:100%;height:auto;display:block}

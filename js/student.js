@@ -18,6 +18,20 @@ function rp(sub) { return 'rooms/' + code + (sub ? '/' + sub : ''); }
 function msgOf(e) { var m = String((e && (e.code || e.message)) || e); return /permission/i.test(m) ? '지금은 할 수 없어요.' : m; }
 
 $('joinBell').innerHTML = bellSVG(120);
+/* ── 캐릭터 고르기 (남학생/여학생 모습). 이 기기에 기억해 두고, 대기실에서 바꿀 수 있다 ── */
+var myG = store('gb_g');
+function renderGpick() {
+  $('gpick').innerHTML = [['m', '남학생'], ['f', '여학생']].map(function (x) {
+    return '<button type="button" class="gbtn' + (myG === x[0] ? ' on' : '') + '" onclick="pickG(\'' + x[0] + '\')">' +
+      AV.svg({ g: x[0], pose: 'show', face: myG === x[0] ? 'happy' : 'smile', board: { kind: 'text', text: x[1] } }) + '</button>';
+  }).join('');
+}
+function pickG(g) { myG = g; store('gb_g', g); SFX.unlock(); SFX.submit(); renderGpick(); if ($('joinErr').textContent.indexOf('캐릭터') >= 0) $('joinErr').textContent = ''; }
+renderGpick();
+async function changeG() {
+  var g = V && V.me.g === 'f' ? 'm' : 'f';
+  try { await FB.set(rp('roster/' + uid + '/g'), g); myG = g; store('gb_g', g); SFX.revive(); lastKey = ''; } catch (e) { toast('지금은 바꿀 수 없어요.'); }
+}
 $('room').value = qs('r') || store('gb_lastroom') || '';
 $('name').value = store('gb_name') || '';
 
@@ -27,6 +41,7 @@ async function join() {
   if (c.length !== 4) { $('joinErr').textContent = '방 코드 4자리를 확인해 주세요.'; return; }
   if (!n) { $('joinErr').textContent = '이름을 써 주세요.'; return; }
   if (n.length > 12) { $('joinErr').textContent = '이름은 12자까지예요.'; return; }
+  if (!myG) { $('joinErr').textContent = '내 캐릭터를 골라 주세요.'; return; }
   $('joinErr').textContent = '입장하는 중…';
   try {
     await fbReady; uid = FB.uid;
@@ -38,7 +53,7 @@ async function join() {
     // 같은 이름이 이미 있으면 (2), (3)…을 붙인다
     var name = n, k = 2, taken = function (x) { return Object.keys(roster).some(function (u) { return u !== uid && roster[u].n === x; }); };
     while (taken(name)) name = n + '(' + (k++) + ')';
-    if (!mine || mine.n !== name) await FB.set('rooms/' + c + '/roster/' + uid, { n: name, j: mine ? mine.j : FB.ts() });
+    if (!mine || mine.n !== name || mine.g !== myG) await FB.set('rooms/' + c + '/roster/' + uid, { n: name, j: mine ? mine.j : FB.ts(), g: myG });
     code = c; joined = true;
     store('gb_name', n); store('gb_lastroom', c);
     $('tRoom').textContent = meta.name; $('tMe').textContent = name;
@@ -72,7 +87,7 @@ function onData() {
 function makeV() {
   var L = R.live || { status: 'lobby' }, roster = R.roster || {}, stats = R.stats || {};
   var s = stats[uid] || {};
-  var me = { n: roster[uid].n, alive: s.alive !== false, out: s.out || 0, ok: s.ok || 0, sc: s.sc || 0, pl: s.pl || 0, t: s.t || '' };
+  var me = { n: roster[uid].n, g: roster[uid].g === 'f' ? 'f' : 'm', alive: s.alive !== false, out: s.out || 0, ok: s.ok || 0, sc: s.sc || 0, pl: s.pl || 0, t: s.t || '' };
   var mode = L.phase === 'placement' ? 'score' : ((L.cfg || {}).mode || 'survival');
   var teamsObj = L.teams || {}, team = null, teams = null;
   if (L.teamMode) {
@@ -136,6 +151,7 @@ function teamBoxHtml() {
   var h = '<div class="tbox fadein" style="--tc:' + t.color + '"><div class="muted">우리 팀</div><div class="tn">' + esc(t.name) + '</div>' +
     '<div>👑 리더 <b>' + esc(t.leaderName || '-') + '</b>' + (t.leader ? ' (나!)' : '') + '</div>' +
     '<div class="mem">' + t.members.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</div>';
+  h = myAvatar() + h;
   if (t.leader) h += '<div class="lead">👑 <b>나는 팀 리더!</b> 팀 이름을 정해 줘<input id="tname" maxlength="12" placeholder="예: 번개독수리" onkeydown="if(event.key===\'Enter\')saveTeamName()"><button class="btn gold" style="width:100%" onclick="saveTeamName()">' + (t.named ? '팀 이름 바꾸기' : '팀 이름 정하기') + '</button><div class="err" id="tnErr"></div></div>';
   else if (!t.named) h += '<p class="muted">리더가 팀 이름을 정하고 있어요…</p>';
   return h + '</div>';
@@ -178,8 +194,13 @@ async function saveTeamName() {
   try { await FB.set(rp('tname/' + V.team.id), v.slice(0, 12)); SFX.correct(); FX.burst(null, innerHeight * 0.4, 60); el.blur(); }
   catch (e) { if ($('tnErr')) $('tnErr').textContent = msgOf(e); }
 }
+function myAvatar(o) {
+  var tm = V.team ? V.team.color : null;
+  return '<div class="meav">' + AV.svg(Object.assign({ g: V.me.g, cap: tm, pose: 'show', face: 'smile', board: { kind: 'text', text: V.me.n } }, o || {})) + '</div>';
+}
 function renderWait(t, s) {
-  $('main').innerHTML = '<div class="scr fadein" style="min-height:70vh">' + bellSVG(130) + '<h2 style="font-size:30px;margin:0">' + esc(t) + '</h2><p class="muted" style="font-size:20px">' + esc(s) + '</p><span class="pill">' + esc(V.me.n) + '</span></div>';
+  $('main').innerHTML = '<div class="scr fadein" style="min-height:70vh">' + myAvatar() + '<h2 style="font-size:30px;margin:0">' + esc(t) + '</h2><p class="muted" style="font-size:20px">' + esc(s) + '</p>' +
+    (V.status === 'lobby' ? '<button class="btn ghost" onclick="changeG()">🔄 캐릭터 바꾸기</button>' : '') + '</div>';
 }
 function renderReady() {
   if (V.phase === 'placement') {
@@ -254,8 +275,10 @@ function frame() {
 /* ── 정답 공개 ── */
 function renderReveal(prev) {
   var rv = V.rv, m = rv.mine, me = V.me, head, sub = '';
-  if (m.ok) head = '<div class="res ok pop">⭕</div><div class="rlabel" style="color:var(--ok)">정답!</div>';
-  else head = '<div class="res no pop shake">❌</div><div class="rlabel" style="color:var(--bad)">' + (m.ans ? '아쉬워요' : '시간 안에 못 냈어요') + '</div>';
+  var myBoard = AV.answerBoard(V.qp.type, m.ans, m.counted ? (m.ok ? 'ok' : 'no') : '');
+  var meAv = '<div class="meav pop">' + AV.svg({ g: me.g, cap: V.team ? V.team.color : null, pose: (V.mode === 'survival' && !m.counted) ? 'out' : 'show', face: m.ok ? 'happy' : 'sad', board: myBoard }) + '</div>';
+  if (m.ok) head = meAv + '<div class="rlabel" style="color:var(--ok)">⭕ 정답!</div>';
+  else head = meAv + '<div class="rlabel shake" style="color:var(--bad)">❌ ' + (m.ans ? '아쉬워요' : '시간 안에 못 냈어요') + '</div>';
   if (V.mode === 'survival') {
     if (!m.counted) sub = '<p class="muted">연습 문제였어요 (관전 중)</p>';
     else if (rv.allWrongSaved) sub = '<p style="color:var(--gold);font-weight:800;font-size:20px">모두 틀려서 이번엔 아무도 탈락하지 않아요!</p>';
@@ -292,7 +315,7 @@ function renderFinal(prev) {
     return;
   }
   var win = V.mode === 'survival' ? me.alive : V.myRank === 1;
-  if (V.mode === 'survival' && me.alive) head = '<div class="pop">' + bellSVG(200) + '</div><h1 class="title">골든벨을 울렸어요!</h1><p style="font-size:22px">끝까지 살아남았어요. 정말 대단해요! 🎉</p>';
+  if (V.mode === 'survival' && me.alive) head = '<div class="meav pop">' + AV.svg({ g: me.g, pose: 'cheer', face: 'happy', board: { kind: 'text', text: '골든벨!' } }) + '</div><h1 class="title">골든벨을 울렸어요!</h1><p style="font-size:22px">끝까지 살아남았어요. 정말 대단해요! 🎉</p>';
   else if (V.mode === 'survival') head = '<div class="pop">' + bellSVG(120) + '</div><h1 class="title" style="font-size:44px">수고했어요!</h1><p class="muted" style="font-size:20px">맞힌 문제 ' + me.ok + '개. 다음엔 골든벨에 도전!</p>';
   else head = '<div class="pop">' + bellSVG(150) + '</div><h1 class="title" style="font-size:44px">' + V.myRank + '등!</h1><p style="font-size:22px">' + me.sc + '점 · 맞힌 문제 ' + me.ok + '개</p>';
   $('main').innerHTML = '<div class="scr" style="min-height:auto">' + head +
