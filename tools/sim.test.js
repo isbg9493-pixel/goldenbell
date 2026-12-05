@@ -13,10 +13,14 @@ let pending = false;
 function fire() { if (pending) return; pending = true; setTimeout(() => { pending = false; clean(DB.data); DB.subs.forEach(s => { const v = JSON.stringify(getAt(s.p)); if (v !== s.last) { s.last = v; try { s.cb(JSON.parse(v)); } catch (e) { console.error('LISTENER ERR', s.who, s.p, e); errors.push(e); } } }); }, 5); }
 const errors = [];
 function makeFB(uid, who) {
+  // 진짜 SDK처럼 거부: 빈 경로, 금지 글자, undefined 값, 한 update 안에서 겹치는 경로
+  const bad = (p) => { if (typeof p !== 'string') throw new Error('path not string'); if (p !== '' && segs(p).some(x => /[.#$\[\]]/.test(x))) throw new Error('invalid path: ' + p); };
+  const noUndef = (v, where) => { if (v === undefined) throw new Error('undefined value at ' + where); if (v && typeof v === 'object') Object.keys(v).forEach(k => { if (/[.#$\/\[\]]/.test(k) && k !== '.sv') throw new Error('invalid key ' + k); noUndef(v[k], where + '/' + k); }); };
+  const strictPath = (p) => { bad(p); if (p === '') throw new Error('child failed: path argument was an invalid path = ""'); };
   return { uid, fbParam: '', offset: 0, connected: true, now: () => Date.now(),
-    on: (p, cb) => { const s = { p, cb, last: undefined, who }; DB.subs.push(s); fire(); return () => { DB.subs = DB.subs.filter(x => x !== s); }; },
-    get: async p => getAt(p), set: async (p, v) => { setAt(p, v); fire(); }, update: async (p, o) => { Object.keys(o).forEach(k => setAt(segs(p).concat(segs(k)).join('/'), o[k])); fire(); },
-    remove: async p => { setAt(p, null); fire(); }, ts: () => ({ '.sv': 'timestamp' }), onConnected() {} };
+    on: (p, cb) => { strictPath(p); const s = { p, cb, last: undefined, who }; DB.subs.push(s); fire(); return () => { DB.subs = DB.subs.filter(x => x !== s); }; },
+    get: async p => { strictPath(p); return getAt(p); }, set: async (p, v) => { strictPath(p); noUndef(v, p); setAt(p, v); fire(); }, update: async (p, o) => { if (p !== '') strictPath(p); const ks = Object.keys(o); ks.forEach(k => { bad(k); noUndef(o[k], k); }); ks.forEach(a => ks.forEach(b => { if (a !== b && (b + '/').startsWith(a + '/')) throw new Error('Path ' + a + ' is an ancestor of ' + b); })); Object.keys(o).forEach(k => setAt(segs(p).concat(segs(k)).join('/'), o[k])); fire(); },
+    remove: async p => { strictPath(p); setAt(p, null); fire(); }, ts: () => ({ '.sv': 'timestamp' }), onConnected() {} };
 }
 function page(file, uid, who, search) {
   let html = fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -24,10 +28,10 @@ function page(file, uid, who, search) {
   const w = dom.window;
   w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {} });
   w.AudioContext = undefined; w.confirm = () => true; w.prompt = () => w.__prompt; w.CSS = { escape: s => String(s).replace(/"/g, '\\"') };
-  w.console = console; w.navigator.clipboard = { writeText: async () => {} };
+  w.console = Object.assign(Object.create(console), { error: (...a) => { console.error('PAGE ERR', who, ...a); errors.push(a[0]); } }); w.navigator.clipboard = { writeText: async () => {} };
   w.addEventListener('error', e => { console.error('WINDOW ERR', who, e.error); errors.push(e.error); });
   const srcs = [...html.matchAll(/<script src="(js\/[^"]+|data\/[^"]+)"><\/script>/g)].map(m => m[1]);
-  for (const s of srcs) { const el = w.document.createElement('script'); el.textContent = fs.readFileSync(path.join(ROOT, s), 'utf8'); w.document.body.appendChild(el); }
+  for (const s of srcs) { const el = w.document.createElement('script'); el.textContent = fs.readFileSync(path.join(ROOT, s.split('?')[0]), 'utf8'); w.document.body.appendChild(el); }
   w.FB = makeFB(uid, who); w.__fbResolve(w.FB);
   return w;
 }
@@ -105,6 +109,13 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
   // 팀 고르기 입장 + 강퇴
   await H.act('hostNewGame'); await sleep(60); await H.act('hostSetTeams', true, 3, true); await sleep(80);
   console.log('pick screen A:', txt(S[0], 'main').slice(0, 20));
+  // 리더가 다른 팀으로 옮겨진 뒤 팀 설정 바꾸기 + 학생이 팀 고르기 (겹치는 경로 쓰기 시험)
+  const LL = getAt('rooms/' + code + '/live/teams');
+  const lead1 = LL.t1.leader; if (lead1) { await H.act('hostMovePlayer', lead1, 't2'); await sleep(60); setAt('rooms/' + code + '/live/teams/t1/leader', lead1); fire(); await sleep(60); }
+  await H.act('hostSetTeams', true, 3, true); await sleep(80);
+  console.log('t1 leader after toggle:', JSON.stringify(getAt('rooms/' + code + '/live/teams/t1/leader')));
+  await S[1].pickTeam('t3'); await sleep(120);
+  console.log('B picked ->', getAt('rooms/' + code + '/stats/UB/t'));
   // 학생 A 강퇴
   await H.act('hostKick', 'UA'); await sleep(100);
   console.log('kicked A:', txt(S[0], 'main').slice(0, 20));

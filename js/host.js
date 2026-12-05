@@ -208,7 +208,9 @@ function reconcile() {
   if (L.status === 'lobby' && L.teamMode && L.teamJoin) {
     Object.keys(R.pick || {}).forEach(function (u) {
       var tid = R.pick[u];
-      if (roster[u] && (L.teams || {})[tid] && (!st[u] || st[u].t !== tid)) up['stats/' + u + '/t'] = tid;
+      if (!roster[u] || !(L.teams || {})[tid]) return;
+      if (up['stats/' + u]) up['stats/' + u].t = tid;          // 방금 만든 기록에 바로 넣는다 (같은 update에서 하위 경로를 겹쳐 쓰면 SDK가 거부)
+      else if (st[u] && st[u].t !== tid) up['stats/' + u + '/t'] = tid;
     });
   }
   Object.keys(R.tname || {}).forEach(function (tid) {
@@ -284,7 +286,8 @@ var OPS = {
       var teams = makeTeams(n);
       up['live/teams'] = teams; up['live/teamMode'] = true; up['live/teamJoin'] = !!join;
       plist().forEach(function (p) { if (p.t && !teams[p.t]) up['stats/' + p.pid + '/t'] = ''; });
-      Object.keys(teams).forEach(function (id) { if (teams[id].leader && !(V.players[teams[id].leader] && V.players[teams[id].leader].t === id)) up['live/teams/' + id + '/leader'] = ''; });
+      // 리더가 그 팀에 없으면 비운다 (live/teams를 통째로 쓰므로 하위 경로를 따로 쓰면 안 된다)
+      Object.keys(teams).forEach(function (id) { if (teams[id].leader && !(V.players[teams[id].leader] && V.players[teams[id].leader].t === id)) teams[id].leader = ''; });
       if (!join) up['pick'] = null;
     } else {
       up['live/teamMode'] = false; up['live/teamJoin'] = false; up['pick'] = null;

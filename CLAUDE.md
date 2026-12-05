@@ -19,6 +19,7 @@
 | `tools/tsv2js.py` | 시트 TSV → `data/questions.js` 변환·덧붙이기 |
 
 빌드 도구 없음. 파일을 고치고 푸시하면 GitHub Pages에 그대로 올라간다.
+**GitHub Pages는 파일을 최대 10분 캐시한다** → js/css/data를 고치면 세 html의 `?v=날짜+글자` 값을 모두 함께 올린다(예 `20261205b` → `20261205c`).
 
 ## 2. 상태 흐름 (`rooms/{방}/live/status`)
 
@@ -74,6 +75,7 @@ results/{방}/{게임번호}           결과기록 {date, mode, teamMode, total
 - 학생 화면은 문제은행(`data/questions.js`)을 **불러오지 않는다**. 정답은 공개 때 `live/rv`로만 간다.
 - 새 Firebase 경로를 만들면 `database.rules.json`도 함께 고친다. 규칙은 setup.html이 그대로 복사해 주니 따로 사본을 만들지 않는다.
 - 규칙에서 숫자+문자 비교 금지(`live/ik`처럼 문자열 필드를 따로 둔다).
+- Firebase SDK가 거부하는 것: 빈 경로 `''`(최상위는 fb.js가 처리), 한 `update` 안에서 겹치는 경로(`live/teams`와 `live/teams/t1/leader` 동시에), `undefined` 값, 키에 `. # $ [ ] /`. sim.test.js의 가짜 FB도 같은 걸 거부하니 시험으로 잡힌다.
 - 원본에 있던 기능을 빼지 않는다: 개인전(탈락제/점수제)·팀전(배치고사·자동편성·리더 팀 이름·다시 섞기·팀 고르기 입장)·패자부활·정답 인정·강퇴·모두 틀리면 살리기·자동 공개·중복방지·이미 낸 문제로 채우기.
 
 ### 검증 (푸시 전)

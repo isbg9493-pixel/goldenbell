@@ -49,19 +49,22 @@ async function boot() {
     signInAnonymously(auth).catch((e) => { off(); rej(e); });
   });
 
+  /* 빈 경로('')는 SDK가 거부한다 → 최상위(root)로 바꿔 준다. host.js가 여러 경로를 한 번에 쓸 때 ''를 쓴다 */
+  const R = (p) => (p ? ref(db, p) : ref(db));
+
   const FB = {
     uid: user.uid,
     fbParam: code === (window.DEFAULT_FB || '') ? '' : code,   // 기본값이면 주소에 안 붙인다(QR이 짧아짐)
     offset: 0,
     connected: false,
     now: () => Date.now() + FB.offset,
-    on: (p, cb, onErr) => onValue(ref(db, p), (s) => cb(s.val()), (e) => { console.warn('[FB.on]', p, e); if (onErr) onErr(e); }),
-    get: (p) => get(ref(db, p)).then((s) => s.val()),
-    set: (p, v) => set(ref(db, p), v),
-    update: (p, v) => update(ref(db, p), v),
-    remove: (p) => remove(ref(db, p)),
-    tx: (p, fn) => runTransaction(ref(db, p), fn),
-    onDisc: (p) => onDisconnect(ref(db, p)),
+    on: (p, cb, onErr) => onValue(R(p), (s) => cb(s.val()), (e) => { console.warn('[FB.on]', p, e); if (onErr) onErr(e); }),
+    get: (p) => get(R(p)).then((s) => s.val()),
+    set: (p, v) => set(R(p), v),
+    update: (p, v) => update(R(p), v),
+    remove: (p) => remove(R(p)),
+    tx: (p, fn) => runTransaction(R(p), fn),
+    onDisc: (p) => onDisconnect(R(p)),
     ts: () => serverTimestamp()
   };
 
