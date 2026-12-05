@@ -121,29 +121,67 @@ var Bank = (function () {
 
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
+  /** 여러 줄(배열)에서 하나씩 돌아가며 뽑는다. 한 줄이 바닥나면 남은 줄끼리 계속 → 고르게 + 모자라면 서로 채움 */
+  function roundRobin(lines, n) {
+    lines = shuffle(lines.filter(function (l) { return l.length; }).map(function (l) { return l.slice(); }));
+    var out = [];
+    while (out.length < n && lines.length) {
+      for (var i = 0; i < lines.length && out.length < n; i++) out.push(lines[i].shift());
+      lines = lines.filter(function (l) { return l.length; });
+    }
+    return out;
+  }
+  /** 한 과목의 문제들을 단원·차시별로 섞어 한 줄로 (같은 차시만 몰리지 않게) */
+  function spreadLessons(qs) {
+    var by = {};
+    qs.forEach(function (q) { var k = q.sub + '|' + q.les; (by[k] = by[k] || []).push(q); });
+    var lines = Object.keys(by).map(function (k) { return shuffle(by[k]); });
+    return roundRobin(lines, qs.length);
+  }
+
   /**
    * 출제할 문제 고르기
-   * opt: {lessons:[key], counts:{하,중,상}, order:'diff'|'random', fillUsed:bool}
-   * 돌려줌: {ids:[...], notes:[모자란 안내]}
+   * opt: {lessons:[key], counts:{하,중,상}, order:'diff'|'random', fillUsed:bool, mix:'even'|'pool'}
+   *   mix 'even'(기본): 난이도마다 고른 과목에 똑같이 나누고, 과목 안에서는 단원·차시를 돌아가며 뽑는다.
+   *                     어떤 과목에 그 난이도 문제가 모자라면 다른 과목이 대신 채운다.
+   *   mix 'pool'      : 고른 범위 전체에서 그냥 무작위 (문제가 많은 과목이 더 많이 나온다)
+   *   order 'diff'    : 하→중→상. 같은 난이도 안에서는 과목이 번갈아 나온다.
+   * 돌려줌: {ids:[...], notes:[모자란 안내], bySubj:{과목:문제 수}}
    */
   function pick(opt, used) {
     used = used || {};
     var sel = {}; (opt.lessons || []).forEach(function (k) { sel[k] = 1; });
-    var notes = [], chosen = [];
+    var even = opt.mix !== 'pool';
+    var notes = [], chosen = [], short = {}, selSubj = {};
+    list.forEach(function (q) { if (q.use && sel[lessonKey(q)]) selSubj[q.subj] = 1; });
     ['하', '중', '상'].forEach(function (d) {
       var want = +(opt.counts && opt.counts[d]) || 0; if (!want) return;
       var pool = list.filter(function (q) { return q.use && q.diff === d && sel[lessonKey(q)]; });
-      var fresh = shuffle(pool.filter(function (q) { return !used[q.id]; }));
-      var got = fresh.slice(0, want);
-      if (got.length < want && opt.fillUsed) {
-        var old = shuffle(pool.filter(function (q) { return used[q.id]; }));
-        got = got.concat(old.slice(0, want - got.length));
+      var take = function (qs, n) {
+        if (!even) return shuffle(qs.slice()).slice(0, n);
+        var bySubj = {};
+        qs.forEach(function (q) { (bySubj[q.subj] = bySubj[q.subj] || []).push(q); });
+        return roundRobin(Object.keys(bySubj).map(function (k) { return spreadLessons(bySubj[k]); }), n);
+      };
+      var got = take(pool.filter(function (q) { return !used[q.id]; }), want);
+      if (even) {   // 과목마다 공평한 몫보다 적게 나온 과목 기록 → 안내 문구
+        var cnt = {};
+        got.forEach(function (q) { cnt[q.subj] = (cnt[q.subj] || 0) + 1; });
+        var ks = Object.keys(selSubj), fair = Math.floor(got.length / Math.max(1, ks.length));
+        if (ks.length > 1) ks.forEach(function (k) { if ((cnt[k] || 0) < fair) (short[k] = short[k] || []).push(d); });
       }
+      if (got.length < want && opt.fillUsed) got = got.concat(take(pool.filter(function (q) { return used[q.id]; }), want - got.length));
       if (got.length < want) notes.push('난이도 ' + d + ' 문제가 ' + want + '개 중 ' + got.length + '개만 있어서 그만큼만 내요.');
       chosen = chosen.concat(got);
     });
     if (opt.order === 'random') shuffle(chosen);
-    return { ids: chosen.map(function (q) { return q.id; }), notes: notes };
+    var bySubj = {}; chosen.forEach(function (q) { bySubj[q.subj] = (bySubj[q.subj] || 0) + 1; });
+    Object.keys(short).forEach(function (k) { if (bySubj[k]) notes.push(k + ' 과목은 ' + short[k].join('·') + ' 문제가 모자라서 다른 과목이 대신 채웠어요.'); });
+    if (even && Object.keys(bySubj).length > 1) {
+      var missing = Object.keys(selSubj).filter(function (k) { return !bySubj[k]; });
+      if (missing.length) notes.push(missing.join(', ') + ' 과목은 남은 문제가 없어서 빠졌어요.');
+    }
+    return { ids: chosen.map(function (q) { return q.id; }), notes: notes, bySubj: bySubj };
   }
 
   /**

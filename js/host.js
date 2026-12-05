@@ -321,7 +321,7 @@ var OPS = {
   hostStartPlacement: async function (o) {
     var c = Math.max(3, Math.min(30, +o.count || 9)), base = Math.floor(c / 3), rest = c % 3;
     var counts = { 하: base + (rest > 0 ? 1 : 0), 중: base + (rest > 1 ? 1 : 0), 상: base };
-    var pk = Bank.pick({ lessons: o.lessons, counts: counts, order: 'diff', fillUsed: true }, USED);
+    var pk = Bank.pick({ lessons: o.lessons, counts: counts, order: 'diff', fillUsed: true, mix: o.mix }, USED);
     if (!pk.ids.length) return { notes: ['고른 범위에 문제가 없어요.'] };
     var up = {}, gameNo = (M.games || 0) + 1;
     if (!V.teams.length || V.teams.length !== o.teamCount) up['live/teams'] = makeTeams(o.teamCount);
@@ -584,7 +584,7 @@ function updateLive() {
 }
 
 /* ── 대기실(출제 설정) ── */
-function defaultCfg() { return { lessons: [], counts: { 하: 5, 중: 5, 상: 5 }, time: { 하: 20, 중: 30, 상: 40 }, mode: 'survival', order: 'diff', fillUsed: false, saveAll: true, autoReveal: true }; }
+function defaultCfg() { return { lessons: [], counts: { 하: 5, 중: 5, 상: 5 }, time: { 하: 20, 중: 30, 상: 40 }, mode: 'survival', order: 'diff', mix: 'even', fillUsed: false, saveAll: true, autoReveal: true }; }
 function getCfg() { return Object.assign(defaultCfg(), store('gb_cfg_' + code) || {}); }
 
 function renderLobby() {
@@ -595,6 +595,7 @@ function renderLobby() {
     '<h3>① 출제 범위 <span class="muted" style="font-size:14px" id="usedInfo"></span></h3>' +
     '<div class="row" style="margin:0 0 6px"><button class="btn ghost" style="padding:6px 12px;font-size:14px" onclick="selAll(true)">전체 선택</button><button class="btn ghost" style="padding:6px 12px;font-size:14px" onclick="selAll(false)">전체 해제</button>' +
     '<button class="btn ghost" style="padding:6px 12px;font-size:14px;margin-left:auto" onclick="resetHistory()">이 방 출제기록 초기화</button></div>' +
+    '<div class="qchips" id="qchips"></div>' +
     '<div class="scope" id="scope"><p class="muted">범위 불러오는 중…</p></div>' +
     '<h3 style="margin-top:16px">② 난이도별 문제 수</h3>' +
     '<div class="row">' + ['하', '중', '상'].map(function (d) {
@@ -604,7 +605,9 @@ function renderLobby() {
     '<div class="row">' +
     '<select id="mode" onchange="saveCfg()"><option value="survival">탈락제 (틀리면 탈락, 골든벨!)</option><option value="score">점수제 (탈락 없이 끝까지)</option></select>' +
     '<select id="order" onchange="saveCfg()"><option value="diff">쉬운 문제부터 (하→중→상)</option><option value="random">무작위 순서</option></select>' +
+    '<select id="mix" onchange="saveCfg()"><option value="even">과목·단원 골고루 (과목마다 같은 수)</option><option value="pool">범위 전체에서 무작위</option></select>' +
     '</div>' +
+    '<div class="mixinfo" id="mixInfo"></div>' +
     '<div class="row"><span class="muted">제한시간(초)</span>' + ['하', '중', '상'].map(function (d) {
       return '<div class="cnt"><span class="diff d' + d + '">' + d + '</span><input type="number" min="5" max="180" id="tm' + d + '" value="' + cfg.time[d] + '" oninput="saveCfg()"></div>';
     }).join('') + '</div>' +
@@ -623,7 +626,7 @@ function renderLobby() {
     '<div class="actions" style="justify-content:center"><button class="btn gold" id="startBtn" style="font-size:26px;padding:18px 40px" onclick="startGame()">🔔 골든벨 시작</button></div>' +
     '</div>' +
     '</div>';
-  $('mode').value = cfg.mode; $('order').value = cfg.order;
+  $('mode').value = cfg.mode; $('order').value = cfg.order; $('mix').value = cfg.mix || 'even';
   renderTeamPanel();
   if (window.QRCode) { try { new QRCode($('qr'), { text: url, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {} }
   loadScope();
@@ -659,6 +662,30 @@ function loadScope() {
   }).join('') : '<p class="muted">문제은행이 비어 있어요. 위의 [📚 문제은행]에서 엑셀로 올려 주세요.</p>';
   saveCfg();
 }
+/** 과목 빠르게 고르기 칩: 그 과목의 차시를 모두 켜거나 끈다 (과목이 접혀 있어도 한 번에) */
+function renderQchips() {
+  var box = $('qchips'); if (!box || !scope) return;
+  if (scope.tree.length < 2) { box.innerHTML = ''; return; }
+  box.innerHTML = '<span class="muted">과목 빠르게 고르기</span>' + scope.tree.map(function (g) {
+    var kids = q_('data-grp3', g.gkey), on = Array.from(kids).filter(function (c) { return c.checked; }).length;
+    var cls = on === 0 ? '' : on === kids.length ? ' on' : ' part';
+    return '<button class="qchip' + cls + '" data-g="' + esc(g.gkey) + '" onclick="toggleSubj(this.dataset.g)">' + esc(grpLabel(g)) + '</button>';
+  }).join('');
+}
+function toggleSubj(gkey) {
+  var kids = Array.from(q_('data-grp3', gkey)), allOn = kids.every(function (c) { return c.checked; });
+  kids.forEach(function (c) { c.checked = !allOn; });
+  var d = document.querySelector('details.sgrp[data-g="' + CSS.escape(gkey) + '"]'); if (d && !allOn) d.open = true;
+  saveCfg();
+}
+/** 과목별로 몇 문제씩 나갈지 미리 보여 주기 (실제 출제와 같은 방법으로 한 번 뽑아 본다) */
+function renderMixInfo(cfg) {
+  var el = $('mixInfo'); if (!el) return;
+  var pk = Bank.pick(cfg, USED), subs = Object.keys(pk.bySubj);
+  if (!subs.length) { el.textContent = ''; return; }
+  el.innerHTML = '출제 예정 <b>' + pk.ids.length + '</b>문제: ' + subs.map(function (k) { return '<span class="mixs">' + esc(k) + ' ' + pk.bySubj[k] + '</span>'; }).join(' ') +
+    (pk.notes.length ? '<div class="note">' + esc(pk.notes.join(' ')) + '</div>' : '');
+}
 function foldGrp(el) { var o = store('gb_open') || {}; o[el.dataset.g] = el.open; store('gb_open', o); }
 function selAll(on) { document.querySelectorAll('[data-les]').forEach(function (c) { c.checked = on; }); saveCfg(); }
 function selGrp(el) { q_('data-grp3', el.dataset.grp).forEach(function (c) { c.checked = el.checked; }); saveCfg(); }
@@ -667,6 +694,7 @@ function syncHeads() {
   var upd = function (head, kids) { var on = Array.from(kids).filter(function (x) { return x.checked; }).length; head.checked = kids.length > 0 && on === kids.length; head.indeterminate = on > 0 && on < kids.length; };
   document.querySelectorAll('[data-sub]').forEach(function (sb) { upd(sb, q_('data-sub2', sb.dataset.sub)); });
   document.querySelectorAll('[data-grp]').forEach(function (gb) { upd(gb, q_('data-grp3', gb.dataset.grp)); });
+  renderQchips();
 }
 function saveCfg() {
   if (!$('cnt하')) return;
@@ -675,7 +703,7 @@ function saveCfg() {
     lessons: Array.from(document.querySelectorAll('[data-les]:checked')).map(function (c) { return c.dataset.les; }),
     counts: { 하: Math.max(0, num('cnt하', 0)), 중: Math.max(0, num('cnt중', 0)), 상: Math.max(0, num('cnt상', 0)) },
     time: { 하: num('tm하', 20), 중: num('tm중', 30), 상: num('tm상', 40) },
-    mode: $('mode').value, order: $('order').value,
+    mode: $('mode').value, order: $('order').value, mix: $('mix').value,
     saveAll: $('saveAll').checked, autoReveal: $('autoReveal').checked, fillUsed: $('fillUsed').checked
   };
   if (scope) {
@@ -683,6 +711,7 @@ function saveCfg() {
     scope.tree.forEach(function (g) { g.subs.forEach(function (s) { s.lessons.forEach(function (l) { if (sel[l.key]) ['하', '중', '상'].forEach(function (d) { av[d] += l.avail[d]; }); }); }); });
     ['하', '중', '상'].forEach(function (d) { var el = $('av' + d); el.textContent = '/ 가능 ' + av[d]; el.style.color = cfg.counts[d] > av[d] ? 'var(--bad)' : ''; });
     syncHeads();
+    renderMixInfo(cfg);
   }
   $('totalQ').innerHTML = '총 <em style="color:var(--gold)">' + (cfg.counts.하 + cfg.counts.중 + cfg.counts.상) + '</em>문제';
   store('gb_cfg_' + code, cfg);
@@ -762,7 +791,7 @@ async function startPlacement() {
   var n = V.teams.length || teamOpts().count;
   if (players().length < n) { toast('학생 수(' + players().length + '명)가 팀 수(' + n + '팀)보다 적어요. 팀 수를 줄여 주세요.'); return; }
   if (!confirm('배치고사 ' + teamOpts().pl + '문항을 보고 ' + n + '팀으로 자동 편성할까요?\n(지금 팀 배정은 새로 짜여요)')) return;
-  await act('hostStartPlacement', { lessons: cfg.lessons, count: teamOpts().pl, teamCount: n, time: cfg.time, autoReveal: cfg.autoReveal });
+  await act('hostStartPlacement', { lessons: cfg.lessons, count: teamOpts().pl, teamCount: n, time: cfg.time, autoReveal: cfg.autoReveal, mix: cfg.mix });
 }
 
 /* ── 팀 발표 ── */

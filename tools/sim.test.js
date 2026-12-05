@@ -167,6 +167,9 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
   console.log('  scope groups:', det.join(', '));
   H.document.querySelectorAll('[data-les]').forEach(c => c.checked = c.dataset.les.startsWith('수학|')); H.saveCfg();
   H.document.getElementById('cnt하').value = 2; H.document.getElementById('cnt중').value = 2; H.document.getElementById('cnt상').value = 1; H.saveCfg();
+  H.document.querySelectorAll('[data-les]').forEach(c => c.checked = !c.dataset.les.startsWith('과학|')); H.document.getElementById('mix').value = 'even'; H.saveCfg();
+  console.log('  mixInfo:', txt(H, 'mixInfo'), '| chips:', [...H.document.querySelectorAll('.qchip')].map(b => b.textContent + (b.classList.contains('on') ? '●' : b.classList.contains('part') ? '◐' : '○')).join(' '));
+  H.toggleSubj('사회|역사퀴즈'); console.log('  after toggle 사회 off:', txt(H, 'mixInfo'));
   await H.startGame(); await sleep(80);
   const L2 = getAt('rooms/' + code + '/live'); console.log('  math game qids:', Object.values(L2.qids).join(','));
   for (let k = 0; k < Object.values(L2.qids).length; k++) {
