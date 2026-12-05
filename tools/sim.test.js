@@ -122,6 +122,62 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
   // 문제 추가
   H.openAdd(); const d = H.document; d.getElementById('aSub').value = '1-1'; d.getElementById('aLes').value = '① 구석기'; d.getElementById('aQ').value = '테스트 문제?'; d.getElementById('aA').value = '정답'; await H.saveAdd(); await sleep(60);
   console.log('custom bank', Object.keys(getAt('bank/custom') || {}), H.Bank.all().length);
+  // ── 문제은행: 붙여넣기(TSV) 가져오기 — 지저분한 입력도 받아야 한다 ──
+  H.openBank('up');
+  const tsv = ['과목\t단원\t차시\t난이도\t유형\t문제\t보기1\t보기2\t보기3\t보기4\t정답\t인정답안\t해설\t그림',
+    '수학\t1. 분수\t① 나눗셈\t쉬움\t\t3/4 ÷ 1/4 은?\t\t\t\t\t3\t3개\t해설\t',
+    '수학\t1. 분수\t① 나눗셈\t어려움\t\t1/2는 0.5와 같다\t\t\t\t\to\t\t\t',
+    '수학\t1. 분수\t② 곱셈\t2\t선다형\t가장 큰 수는?\t1/2\t2/3\t3/4\t1/4\t③\t\t\t',
+    '수학\t1. 분수\t② 곱셈\t\t\t보기 글자로 정답\t사과\t배\t감\t\t배\t\t\thttps://example.com/a.png',
+    '수학\t\t\t\t객관식\t보기 모자람\t하나\t\t\t\t1\t\t\t',
+    '\t1. 분수\t\t\t\t과목 없음\t\t\t\t\t답\t\t\t',
+    '수학\t1. 분수\t① 나눗셈\t쉬움\t\t3/4 ÷ 1/4 은?\t\t\t\t\t3\t\t\t',
+    '"상식"\t"나라"\t"국기"\t중\t단답\t"줄바꿈이\n있는 문제"\t\t\t\t\t대한민국\t한국\t\tftp://bad'].join('\n');
+  H.document.getElementById('impText').value = tsv; H.impPaste();
+  const impSt = H.Imp.rows.map(r => r.st + (r.errs.length ? '(' + r.errs.join('/') + ')' : ''));
+  console.log('import preview:', impSt.join(' | '));
+  console.log('  types:', H.Imp.rows.filter(r => r.st === 'new').map(r => r.q.id + ':' + r.q.type + ':' + r.q.diff + ':' + r.q.a).join(' '));
+  console.log('  msg:', txt(H, 'impMsg'));
+  await H.impSave(); await sleep(100);
+  console.log('  saved custom:', Object.keys(getAt('bank/custom')).length, 'bank total', H.Bank.all().length);
+  // 같은 걸 또 붙여 넣으면 전부 중복으로 빠져야 한다
+  H.document.getElementById('impText').value = tsv; H.impPaste();
+  console.log('  re-paste:', H.Imp.rows.map(r => r.st).join(','));
+  // 엑셀 파일 경로: SheetJS로 양식 모양 파일을 만들어 읽기 (예시·작성 안내 시트는 건너뛰어야 함)
+  const X = require('xlsx'); H.XLSX = X;
+  const wb = X.utils.book_new();
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([H.IMP_COLS]), '문제');
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([H.IMP_COLS, ['', '과학', '', '1단원', '', '하', '', '예시는 안 올라감', '', '', '', '', 'O']]), '예시');
+  try { H.pickSheet(X, wb); console.log('  empty 문제 sheet: NOT rejected?!'); } catch (e) { console.log('  empty 문제 sheet ->', e.message.slice(0, 30)); }
+  X.utils.sheet_add_aoa(wb.Sheets['문제'], [['', '과학', '생물', '2. 생물과 환경', '① 생태계', '중', 'OX', '분해자는 죽은 생물을 분해한다.', '', '', '', '', 'O', '', '해설', '', '', '', ''], ['1-1-001', '사회', '역사퀴즈', '1-1', '① 구석기', '하', 'OX', '고친 문제 글', '', '', '', '', 'X', '', '', '', '', '', '']], { origin: 'A2' });
+  const buf = X.write(wb, { type: 'array', bookType: 'xlsx' });
+  const fakeFile = { name: '문제.xlsx', arrayBuffer: async () => buf, text: async () => '' };
+  await H.impFile({ files: [fakeFile], value: '' }); await sleep(50);
+  console.log('  xlsx preview:', H.Imp.rows.map(r => r.st + ':' + r.q.id).join(' '), '|', txt(H, 'impMsg').slice(0, 60));
+  await H.impSave(); await sleep(100);
+  const over = H.Bank.get('1-1-001'); console.log('  override 1-1-001 ->', over.q, over.a, over.over);
+  // 목록: 기본 문제 숨기기, 고친 문제 원래대로, 과목 지우기
+  H.bankTab('list'); await sleep(20);
+  console.log('  list rows:', H.document.querySelectorAll('#blBody tr').length, '| count:', txt(H, 'blCount'));
+  await H.blToggle('1-1-002'); await sleep(60); console.log('  hide built-in 1-1-002 use=', H.Bank.get('1-1-002').use);
+  await H.blDelete('1-1-001'); await sleep(60); console.log('  restore 1-1-001 ->', H.Bank.get('1-1-001').q.slice(0, 15), H.Bank.get('1-1-001').src);
+  // 새 과목(수학)으로 실제 게임
+  await H.act('hostNewGame'); await sleep(60); await H.act('hostSetTeams', false, 0, false); await sleep(80);
+  const det = [...H.document.querySelectorAll('details.sgrp')].map(d => d.dataset.g + (d.open ? '(열림)' : ''));
+  console.log('  scope groups:', det.join(', '));
+  H.document.querySelectorAll('[data-les]').forEach(c => c.checked = c.dataset.les.startsWith('수학|')); H.saveCfg();
+  H.document.getElementById('cnt하').value = 2; H.document.getElementById('cnt중').value = 2; H.document.getElementById('cnt상').value = 1; H.saveCfg();
+  await H.startGame(); await sleep(80);
+  const L2 = getAt('rooms/' + code + '/live'); console.log('  math game qids:', Object.values(L2.qids).join(','));
+  for (let k = 0; k < Object.values(L2.qids).length; k++) {
+    await H.act('hostNext'); await sleep(50); setAt('rooms/' + code + '/live/startAt', Date.now() - 10); fire(); await sleep(40);
+    const lv = getAt('rooms/' + code + '/live'), q = H.Bank.get(lv.qids[lv.idx]);
+    if (q.img) console.log('  img shown host:', !!H.document.querySelector('.qimg'), 'student:', !!S[1].document.querySelector('.qimg'));
+    await S[1].send(q.type === '단답' ? (q.alts[0] || q.a) : q.a); await sleep(40); await H.act('hostReveal'); await sleep(50);
+    const rv = getAt('rooms/' + code + '/live/rv'); if (!rv.correct) console.log('  !! B wrong on', q.id, q.type, q.a);
+  }
+  await H.act('hostNext'); await sleep(100);
+  console.log('  math final B ok:', getAt('rooms/' + code + '/stats/UB/ok'));
   // 방 삭제 → 학생 화면
   await H.deleteRoom(code); await sleep(120);
   console.log('room deleted, B:', txt(S[1], 'main').slice(0, 12));

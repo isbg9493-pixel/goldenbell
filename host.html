@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a1130">
-<title>도전! 역사 골든벨 - 진행</title>
+<title>도전! 골든벨 - 진행</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔔</text></svg>">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="css/base.css?v=20261205b">
-<link rel="stylesheet" href="css/host.css?v=20261205b">
+<link rel="stylesheet" href="css/base.css?v=20261205c">
+<link rel="stylesheet" href="css/host.css?v=20261205c">
 </head>
 <!-- 진행(교사) 화면: 큰 화면(TV·전자칠판)에 띄운다. 교사 비밀번호로 들어온다 -->
 <body>
@@ -17,7 +17,7 @@
 
 <div id="scrLogin" class="center hidden">
   <div id="loginBell"></div>
-  <h1 class="title">도전! 역사 골든벨</h1>
+  <h1 class="title">도전! 골든벨</h1>
   <p class="subtitle">선생님 진행 화면</p>
   <div class="row" style="justify-content:center">
     <input id="pin" type="password" placeholder="교사 비밀번호" style="width:220px;text-align:center" onkeydown="if(event.key==='Enter')login()">
@@ -35,7 +35,7 @@
   </div>
   <div id="roomList" class="roomlist"></div>
   <div class="row" style="justify-content:center;margin-top:20px">
-    <button class="btn ghost" onclick="openAdd()">+ 문제 추가</button>
+    <button class="btn ghost" onclick="openBank()">📚 문제은행</button>
     <button class="btn ghost" onclick="changePin()">🔑 비밀번호 바꾸기</button>
     <button class="btn ghost" onclick="logout()">로그아웃</button>
   </div>
@@ -49,23 +49,45 @@
     <span class="muted" id="tPlayers"></span>
     <span class="sp"></span>
     <button class="btn ghost" id="muteBtn" onclick="toggleMute()">🔊</button>
-    <button class="btn ghost" onclick="openAdd()">+ 문제 추가</button>
+    <button class="btn ghost" onclick="openBank()">📚 문제은행</button>
     <button class="btn ghost" onclick="toRooms()">방 목록</button>
   </div>
   <div class="wrap" id="stage"></div>
 </div>
 
-<div id="addModal" class="modal hidden">
-  <div class="card">
-    <h3>문제 추가 <span class="muted" style="font-size:14px">— 이 Firebase의 문제은행에 저장돼요</span></h3>
-    <div class="row" style="margin:0">
-      <div style="flex:1"><label>과목</label><input id="aSubj" list="subjList" placeholder="예: 사회"></div>
-      <div style="flex:1"><label>분류 (선택)</label><input id="aCat" list="catList" placeholder="예: 역사퀴즈"></div>
+<div id="bankModal" class="modal hidden" onclick="if(event.target===this)closeBank()">
+  <div class="card bankcard">
+    <div class="bankhead">
+      <h3>📚 문제은행</h3>
+      <div class="seg"><button id="bt_up" onclick="bankTab('up')">📤 엑셀로 올리기</button><button id="bt_add" onclick="bankTab('add')">✏️ 한 문제 추가</button><button id="bt_list" onclick="bankTab('list')">📋 문제 목록</button></div>
+      <button class="btn ghost" onclick="closeBank()">닫기</button>
+    </div>
+
+    <div id="bp_up">
+      <ol class="steps3">
+        <li><b>양식 내려받기</b> <button class="btn gold" onclick="downloadTemplate()">⬇️ 골든벨_문제양식.xlsx</button>
+          <div class="muted">[문제] 시트에 한 줄에 한 문제. 과목·문제·정답만 꼭 쓰면 돼요. 나머지는 비워도 알아서 채워요.</div></li>
+        <li><b>채운 파일 올리기</b> <label class="btn" for="impFileIn">📁 파일 고르기 (.xlsx · .csv · .tsv)</label>
+          <input id="impFileIn" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden" onchange="impFile(this)">
+          <details class="pastebox"><summary>또는 구글 시트·엑셀에서 머리글까지 복사해서 붙여 넣기</summary>
+            <textarea id="impText" rows="5" placeholder="머리글 줄(과목, 단원, … 문제, 정답 …)까지 함께 복사해 붙여 넣으세요"></textarea>
+            <button class="btn" onclick="impPaste()">붙여 넣은 내용 확인</button></details></li>
+        <li><b>확인하고 저장</b> <span id="impMsg" class="muted">파일을 올리면 여기에 미리보기가 나와요.</span></li>
+      </ol>
+      <div id="impPrev" class="impprev"></div>
+      <div class="actions"><button class="btn gold" id="impSave" disabled onclick="impSave()">✅ 저장하기</button></div>
+      <p class="muted" style="font-size:13px">💡 Claude에게 "골든벨 양식으로 ○○ 문제 20개 엑셀로 만들어 줘"라고 하면 받은 파일을 그대로 올리면 돼요. 같은 문제(같은 과목·같은 문제 글)는 두 번 들어가지 않아요.</p>
+    </div>
+
+    <div id="bp_add" class="hidden">
+<div class="row" style="margin:0">
+      <div style="flex:1"><label>과목</label><input id="aSubj" list="subjList" placeholder="예: 수학"></div>
+      <div style="flex:1"><label>분류 (선택)</label><input id="aCat" list="catList" placeholder="예: 연산"></div>
     </div>
     <datalist id="subjList"></datalist><datalist id="catList"></datalist>
     <div class="row" style="margin:0">
-      <div style="flex:1"><label>소단원</label><input id="aSub" list="subList" placeholder="예: 1-1"></div>
-      <div style="flex:2"><label>차시</label><input id="aLes" list="lesList" placeholder="예: ① 구석기"></div>
+      <div style="flex:1"><label>단원</label><input id="aSub" list="subList" placeholder="예: 1. 분수의 나눗셈"></div>
+      <div style="flex:2"><label>차시</label><input id="aLes" list="lesList" placeholder="예: ① 분수÷분수"></div>
       <div style="width:110px"><label>난이도</label><select id="aDiff"><option>하</option><option selected>중</option><option>상</option></select></div>
       <div style="width:130px"><label>유형</label><select id="aType" onchange="addTypeChanged()"><option>단답</option><option>OX</option><option>객관식</option></select></div>
     </div>
@@ -89,9 +111,22 @@
       <div style="flex:2"><label>배움주제 (선택)</label><input id="aTopic"></div>
       <div style="flex:1"><label>쪽 (선택)</label><input id="aPage" placeholder="p.12"></div>
     </div>
-    <div class="actions">
-      <button class="btn ghost" onclick="closeAdd()">닫기</button>
-      <button class="btn gold" onclick="saveAdd()">저장</button>
+    <label>그림 주소 (선택, https://로 시작)</label><input id="aImg" placeholder="https://…/그림.png">
+          <div class="actions"><button class="btn gold" onclick="saveAdd()">저장</button></div>
+    </div>
+
+    <div id="bp_list" class="hidden">
+      <div class="row">
+        <select id="blSubj" onchange="renderBankList()"></select>
+        <input id="blFind" placeholder="🔍 문제·정답·단원 찾기" oninput="renderBankList()" style="flex:1;min-width:160px">
+        <label class="opt"><input type="checkbox" id="blHidden" onchange="renderBankList()"> 숨긴 문제만</label>
+        <span class="muted" id="blCount"></span>
+      </div>
+      <div class="row" style="margin-top:0">
+        <button class="btn ghost" onclick="exportBank()">⬇️ 엑셀로 내보내기 (고쳐서 다시 올리면 고쳐져요)</button>
+        <button class="btn ghost hidden" id="blDelSubj" onclick="blDeleteSubj()" style="color:var(--bad)">🗑 이 과목에서 올린 문제 모두 지우기</button>
+      </div>
+      <div class="impprev"><table class="restbl bltbl"><tbody id="blBody"></tbody></table></div>
     </div>
   </div>
 </div>
@@ -107,12 +142,13 @@
 <div id="toast" class="toast hidden"></div>
 <div id="cdown" class="countdown hidden"><b id="cdnum">3</b></div>
 
-<script src="js/config.js?v=20261205b"></script>
-<script src="js/fx.js?v=20261205b"></script>
-<script src="data/questions.js?v=20261205b"></script>
-<script src="js/bank.js?v=20261205b"></script>
-<script src="js/host.js?v=20261205b"></script>
+<script src="js/config.js?v=20261205c"></script>
+<script src="js/fx.js?v=20261205c"></script>
+<script src="data/questions.js?v=20261205c"></script>
+<script src="js/bank.js?v=20261205c"></script>
+<script src="js/host.js?v=20261205c"></script>
+<script src="js/importer.js?v=20261205c"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script type="module" src="js/fb.js?v=20261205b"></script>
+<script type="module" src="js/fb.js?v=20261205c"></script>
 </body>
 </html>

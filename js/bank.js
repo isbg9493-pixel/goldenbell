@@ -1,15 +1,16 @@
 /**
- * 도전! 역사 골든벨 — 문제은행 도구 (진행 화면만 쓴다)
+ * 도전! 골든벨 — 문제은행 도구 (진행 화면만 쓴다)
  *
  * 문제는 두 곳에서 온다
- *   1) data/questions.js   : 저장소에 들어 있는 기본 문제 (원래 [문제은행] 시트 18열 그대로)
- *   2) Firebase bank/custom: 진행 화면 [+ 문제 추가]로 넣은 문제
+ *   1) data/questions.js   : 저장소에 들어 있는 기본 문제 (원래 [문제은행] 시트 열 그대로 + 그림)
+ *   2) Firebase bank/custom: 진행 화면 [문제은행]에서 엑셀로 올리거나 한 문제씩 넣은 문제
+ *      → 기본 문제와 ID가 같으면 custom이 기본 문제를 덮어쓴다 (고치기·숨기기)
  *   + Firebase bank/alts   : 정답 공개 화면에서 [정답 인정]하며 '다음부터도 인정'한 답
  *
  * 학생 화면은 이 파일과 문제은행을 불러오지 않는다. 학생에게는 진행 화면이 '정답을 뺀 문제'만 보낸다.
  */
 'use strict';
-var BANK_COLS = ['ID', '소단원', '차시', '배움주제', '난이도', '유형', '문제', '보기1', '보기2', '보기3', '보기4', '정답', '인정답안', '해설', '쪽', '사용', '과목', '분류'];
+var BANK_COLS = ['ID', '소단원', '차시', '배움주제', '난이도', '유형', '문제', '보기1', '보기2', '보기3', '보기4', '정답', '인정답안', '해설', '쪽', '사용', '과목', '분류', '그림'];
 var SUBNAME = {
   '1-1': '선사 시대와 고조선', '1-2': '고대 사람들의 생각과 생활', '1-3': '고려 사회와 사람들의 생활',
   '2-1': '유교 문화와 조선 사회', '2-2': '조선 후기 사회 변화', '3-1': '식민 통치와 저항', '3-2': '8·15 광복과 6·25 전쟁'
@@ -17,7 +18,7 @@ var SUBNAME = {
 var MARKS = '①②③④';
 
 var Bank = (function () {
-  var list = [], byId = {};
+  var list = [], byId = {}, fileIds = {};
 
   /** 시트 한 줄(배열) → 문제 객체 */
   function fromRow(r) {
@@ -25,30 +26,39 @@ var Bank = (function () {
     return {
       id: g(0), sub: g(1), les: g(2), topic: g(3), diff: g(4), type: g(5), q: g(6),
       ch: [g(7), g(8), g(9), g(10)], a: g(11), alts: splitAlts(g(12)), exp: g(13), page: g(14),
-      use: g(15).toUpperCase() !== 'N', subj: g(16) || '사회', cat: g(17)
+      use: g(15).toUpperCase() !== 'N', subj: g(16) || '사회', cat: g(17), img: safeImg(g(18))
     };
   }
+  /** 그림 주소는 http(s)만 받는다 */
+  function safeImg(u) { u = String(u || '').trim(); return /^https?:\/\/\S+$/i.test(u) ? u : ''; }
   function splitAlts(s) { return String(s || '').split(/[,，]/).map(function (x) { return x.trim(); }).filter(Boolean); }
   function valid(q) {
     return q.id && q.sub && q.les && q.q && q.a && ['하', '중', '상'].indexOf(q.diff) >= 0 && ['단답', 'OX', '객관식'].indexOf(q.type) >= 0;
   }
 
+  /** Firebase custom 한 개 → 문제 객체 */
+  function fromCustom(c, k) {
+    return { id: c.id || k, sub: c.sub, les: c.les, topic: c.topic || '', diff: c.diff, type: c.type, q: c.q,
+      ch: arr(c.ch).concat(['', '', '', '']).slice(0, 4), a: String(c.a == null ? '' : c.a), alts: splitAlts(c.alts), exp: c.exp || '', page: c.page || '',
+      use: c.use !== false, subj: c.subj || '사회', cat: c.cat || '', img: safeImg(c.img), src: 'custom', key: k };
+  }
   /** 기본 문제 + Firebase 문제를 합친다. custom과 alts는 Firebase에서 읽은 값 */
   function load(custom, extraAlts) {
-    list = []; byId = {};
-    var bad = 0;
+    list = []; byId = {}; fileIds = {};
+    var bad = 0, cus = {};
+    Object.keys(custom || {}).forEach(function (k) { if (custom[k]) cus[custom[k].id || k] = k; });
     (window.QBANK || []).forEach(function (r) {
       var q = fromRow(r);
       if (!q.id && !q.q) return;               // 빈 줄
       if (!valid(q)) { bad++; return; }
-      q.src = 'file';
+      q.src = 'file'; fileIds[q.id] = 1;
+      if (cus[q.id]) return;                   // 선생님이 고친(또는 숨긴) 문제가 있으면 그쪽을 쓴다
       add(q);
     });
     Object.keys(custom || {}).forEach(function (k) {
       var c = custom[k]; if (!c) return;
-      var q = { id: c.id || k, sub: c.sub, les: c.les, topic: c.topic || '', diff: c.diff, type: c.type, q: c.q,
-        ch: arr(c.ch).concat(['', '', '', '']).slice(0, 4), a: c.a, alts: splitAlts(c.alts), exp: c.exp || '', page: c.page || '',
-        use: c.use !== false, subj: c.subj || '사회', cat: c.cat || '', src: 'custom', key: k };
+      var q = fromCustom(c, k);
+      q.over = !!fileIds[q.id];
       if (valid(q)) add(q); else bad++;
     });
     Object.keys(extraAlts || {}).forEach(function (id) {
@@ -78,7 +88,7 @@ var Bank = (function () {
   /** 학생에게 보내는 문제 (정답·해설 없음) */
   function pub(q, no, total, sec) {
     return { id: q.id, no: no, total: total, sec: sec, diff: q.diff, type: q.type, q: q.q,
-      ch: q.type === '객관식' ? q.ch : [], subj: q.subj, cat: q.cat, sub: q.sub, les: q.les, page: q.page };
+      ch: q.type === '객관식' ? q.ch : [], subj: q.subj, cat: q.cat, sub: q.sub, les: q.les, page: q.page, img: q.img || '' };
   }
 
   function lessonKey(q) { return q.subj + '|' + q.cat + '|' + q.sub + '|' + q.les; }
@@ -136,16 +146,27 @@ var Bank = (function () {
     return { ids: chosen.map(function (q) { return q.id; }), notes: notes };
   }
 
-  /** 새로 추가할 문제의 ID: 소단원-번호 (기존 번호와 안 겹치게) */
-  function nextId(sub) {
-    var max = 0;
-    list.forEach(function (q) { if (q.sub === sub) { var m = String(q.id).match(/-(\d+)$/); if (m) max = Math.max(max, +m[1]); } });
-    return sub + '-' + String(max + 1).padStart(3, '0');
+  /**
+   * 새로 추가할 문제의 ID (기존 것과 안 겹치게)
+   *   사회·역사퀴즈(원래 문제)는 '소단원-번호', 다른 과목은 '과목-단원-번호' (예: 수학-2-001)
+   *   taken: 이번에 함께 올리는 중이라 아직 문제은행에 없는 ID들
+   */
+  function nextId(sub, subj, taken) {
+    var prefix = (!subj || subj === '사회' ? '' : subj + '-') + sub;
+    prefix = prefix.replace(/[.#$\[\]\/\s]+/g, '_');
+    var max = 0, re = new RegExp('^' + prefix.replace(/[-\\^$*+?.()|{}]/g, '\\$&') + '-(\\d+)$');
+    var scan = function (id) { var m = String(id).match(re); if (m) max = Math.max(max, +m[1]); };
+    list.forEach(function (q) { scan(q.id); });
+    Object.keys(fileIds).forEach(scan);
+    Object.keys(taken || {}).forEach(scan);
+    return prefix + '-' + String(max + 1).padStart(3, '0');
   }
+  function isFileId(id) { return !!fileIds[id]; }
+  function fileRow(id) { var r = (window.QBANK || []).find(function (x) { return x[0] === id; }); return r ? fromRow(r) : null; }
 
   return {
     load: load, get: function (id) { return byId[id] || null; }, all: function () { return list; },
     norm: norm, isRight: isRight, answerText: answerText, pub: pub, tree: tree, pick: pick, nextId: nextId,
-    lessonKey: lessonKey, splitAlts: splitAlts
+    lessonKey: lessonKey, splitAlts: splitAlts, safeImg: safeImg, valid: valid, isFileId: isFileId, fileRow: fileRow
   };
 })();

@@ -1,5 +1,5 @@
 /**
- * 도전! 역사 골든벨 — 진행(교사) 화면
+ * 도전! 골든벨 — 진행(교사) 화면 (여러 과목 종합 골든벨)
  *
  * 원본 GAS 판과 달라진 점
  *   - 원본은 1.2초마다 서버에 물어봤지만(hostPoll), 여기서는 Firebase가 바뀔 때마다 바로 알려 준다(onValue)
@@ -639,9 +639,15 @@ function loadScope() {
   var first = !allKeys.some(function (k) { return sel[k]; });
   if (!$('scope')) return;
   $('usedInfo').textContent = '(전체 ' + scope.bankTotal + '문제 · 이 방에서 이미 낸 문제 ' + scope.usedTotal + '개는 빠져요)';
+  var opened = store('gb_open') || {};
   $('scope').innerHTML = scope.tree.length ? scope.tree.map(function (g, gi) {
-    var isHist = g.subj === '사회' && g.cat === '역사퀴즈';
-    return '<div class="grphead"><label><input type="checkbox" data-grp="' + esc(g.gkey) + '" onchange="selGrp(this)"> 📚 ' + esc(grpLabel(g)) + '</label></div>' +
+    var isHist = g.subj === '사회' && g.cat === '역사퀴즈';     // 원래 역사 문제만 소단원 이름(SUBNAME)을 붙인다
+    var gkeys = [], tot = 0;
+    g.subs.forEach(function (s) { s.lessons.forEach(function (l) { gkeys.push(l.key); tot += l.all.하 + l.all.중 + l.all.상; }); });
+    var anyOn = first ? gi === 0 : gkeys.some(function (k) { return sel[k]; });
+    // 과목이 많아지면 길어지므로 과목(묶음)마다 접는다. 고른 게 있거나 펼쳐 둔 과목만 열어 둔다
+    var open = anyOn || opened[g.gkey];
+    return '<details class="sgrp" data-g="' + esc(g.gkey) + '"' + (open ? ' open' : '') + ' ontoggle="foldGrp(this)"><summary class="grphead"><span class="fold">▶</span><label onclick="event.stopPropagation()"><input type="checkbox" data-grp="' + esc(g.gkey) + '" onchange="selGrp(this)"> 📚 ' + esc(grpLabel(g)) + '</label><span class="cntall">' + tot + '문제</span></summary>' +
       g.subs.map(function (s) {
         return '<div class="subhead"><label><input type="checkbox" data-sub="' + esc(s.skey) + '" data-grp2="' + esc(g.gkey) + '" onchange="selSub(this)"> ' + esc(s.sub) + ' ' + esc(isHist ? (SUBNAME[s.sub] || '') : '') + '</label></div>' +
           s.lessons.map(function (l) {
@@ -649,10 +655,11 @@ function loadScope() {
             return '<label class="les"><input type="checkbox" data-les="' + esc(l.key) + '" data-sub2="' + esc(s.skey) + '" data-grp3="' + esc(g.gkey) + '"' + (on ? ' checked' : '') + ' onchange="saveCfg()"> ' + esc(l.les) +
               '<small>남은 문제 하' + a.하 + ' · 중' + a.중 + ' · 상' + a.상 + (a.하 + a.중 + a.상 < t.하 + t.중 + t.상 ? ' <span style="opacity:.6">(전체 ' + (t.하 + t.중 + t.상) + ')</span>' : '') + '</small></label>';
           }).join('');
-      }).join('');
-  }).join('') : '<p class="muted">문제은행이 비어 있어요.</p>';
+      }).join('') + '</details>';
+  }).join('') : '<p class="muted">문제은행이 비어 있어요. 위의 [📚 문제은행]에서 엑셀로 올려 주세요.</p>';
   saveCfg();
 }
+function foldGrp(el) { var o = store('gb_open') || {}; o[el.dataset.g] = el.open; store('gb_open', o); }
 function selAll(on) { document.querySelectorAll('[data-les]').forEach(function (c) { c.checked = on; }); saveCfg(); }
 function selGrp(el) { q_('data-grp3', el.dataset.grp).forEach(function (c) { c.checked = el.checked; }); saveCfg(); }
 function selSub(el) { q_('data-sub2', el.dataset.sub).forEach(function (c) { c.checked = el.checked; }); saveCfg(); }
@@ -806,7 +813,7 @@ function renderReady() {
       ? '<h1 class="title glow">📝 배치고사</h1>' +
       '<p class="subtitle" style="font-size:26px">참가 <b style="color:var(--gold)">' + players().length + '</b>명 · 문제 <b style="color:var(--gold)">' + V.total + '</b>개 · 탈락 없음</p>' +
       '<p class="subtitle">지금 실력을 확인해서 실력이 고르게 ' + V.teams.length + '팀으로 나눠요. 최선을 다해 풀어 봐요!</p>'
-      : '<h1 class="title glow">' + (V.teamMode ? '👥 팀전 골든벨' : '도전! 역사 골든벨') + '</h1>' +
+      : '<h1 class="title glow">' + (V.teamMode ? '👥 팀전 골든벨' : '도전! 골든벨') + '</h1>' +
       '<p class="subtitle" style="font-size:26px">참가 <b style="color:var(--gold)">' + players().length + '</b>명 · 문제 <b style="color:var(--gold)">' + V.total + '</b>개 · ' + (V.teamMode ? V.teams.length + '팀 대결' : (V.cfg.mode === 'score' ? '점수제' : '탈락제')) + '</p>' +
       '<p class="subtitle">' + (V.teamMode ? '모두 각자 답을 내요. 하 1점·중 2점·상 3점, 팀원 평균 점수가 높은 팀이 우승!' : (V.cfg.mode === 'score' ? '맞힌 문제마다 하 1점, 중 2점, 상 3점!' : '틀리면 탈락! 마지막 문제까지 살아남아 골든벨을 울려라!')) + '</p>') +
     '<button class="btn gold" style="font-size:30px;padding:20px 50px" onclick="act(\'hostNext\')">첫 문제 시작 ▶</button>' +
@@ -819,8 +826,9 @@ function renderReady() {
 function qHeadHtml(qp) {
   return '<div class="qhead">' + (V.phase === 'placement' ? '<span class="phasebadge">📝 배치고사</span>' : '') + '<span class="no">문제 ' + qp.no + ' <span class="muted" style="font-size:22px">/ ' + qp.total + '</span></span>' +
     '<span class="diff d' + qp.diff + '">' + qp.diff + '</span><span>' + esc(qp.type) + '</span>' +
-    '<span style="margin-left:auto;font-size:16px">' + (qp.subj ? esc(qp.subj + (qp.cat ? ' · ' + qp.cat : '')) + ' · ' : '') + esc(qp.sub) + ' ' + esc(qp.les) + (qp.page ? ' · 역사노트 ' + esc(qp.page) : '') + '</span></div>';
+    '<span style="margin-left:auto;font-size:16px">' + (qp.subj ? esc(qp.subj + (qp.cat ? ' · ' + qp.cat : '')) + ' · ' : '') + esc(qp.sub) + ' ' + esc(qp.les) + (qp.page ? ' · ' + esc(qp.page) : '') + '</span></div>';
 }
+function imgHtml(qp) { return qp.img ? '<img class="qimg" src="' + esc(qp.img) + '" alt="문제 그림" referrerpolicy="no-referrer">' : ''; }
 function bodyHtml(qp, right) {
   if (qp.type === '객관식') return '<div class="choices">' + arr(qp.ch).map(function (c, i) { return c ? '<div class="choice' + (right === String(i + 1) ? ' right' : '') + '"><b>' + MARKS[i] + '</b>' + esc(c) + '</div>' : ''; }).join('') + '</div>';
   if (qp.type === 'OX') return '<div class="ox"><div class="o' + (right ? (right === 'O' ? ' right' : ' dim') : '') + '">O</div><div class="xx' + (right ? (right === 'X' ? ' right' : ' dim') : '') + '">X</div></div>';
@@ -831,7 +839,7 @@ function renderQuestion() {
   autoRevealFired = -1; lastTickSec = -1; cdShown = -1;
   $('stage').innerHTML =
     '<div class="fadein">' + qHeadHtml(qp) +
-    '<div class="qbox"><div><div class="qtext">' + esc(qp.q) + '</div>' + bodyHtml(qp) + '</div>' +
+    '<div class="qbox"><div><div class="qtext">' + esc(qp.q) + '</div>' + imgHtml(qp) + bodyHtml(qp) + '</div>' +
     '<div class="timer" id="timer"><svg width="220" height="220"><circle cx="110" cy="110" r="96" stroke="rgba(255,255,255,.12)" stroke-width="16" fill="none"/>' +
     '<circle id="ring" cx="110" cy="110" r="96" stroke="var(--gold)" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="0"/></svg><div class="num" id="tnum">' + qp.sec + '</div></div></div>' +
     '<div class="bar"><span class="stat" id="subCount"></span><div class="chips" id="chips" style="flex:1">' + chipsHtml('q') + '</div></div>' +
@@ -881,7 +889,7 @@ function renderReveal(prev) {
   var last = V.idx + 1 >= V.total;
   $('stage').innerHTML =
     '<div class="fadein">' + qHeadHtml(qp) +
-    '<div class="qtext" style="font-size:clamp(24px,2.4vw,38px);margin-top:12px">' + esc(qp.q) + '</div>' + bodyHtml(qp, right || '-') +
+    '<div class="qtext" style="font-size:clamp(24px,2.4vw,38px);margin-top:12px">' + esc(qp.q) + '</div>' + '<div class="reveal">' + imgHtml(qp) + '</div>' + bodyHtml(qp, right || '-') +
     '<div class="grid2" style="margin-top:6px">' +
     '<div><div class="anscard flip"><div class="lbl">정답</div><div class="ans">' + esc(rv.answer) + '</div>' + (arr(rv.alts).length ? '<div class="alts">함께 인정: ' + esc(arr(rv.alts).join(', ')) + '</div>' : '') + '</div>' +
     (rv.exp ? '<div class="exp fadein" style="animation-delay:.5s"><b>해설</b> ' + esc(rv.exp) + '</div>' : '') + '</div>' +
@@ -991,17 +999,15 @@ function renderTeamFinal() {
 
 /* ════════════ 문제 추가 (Firebase bank/custom에 저장) ════════════ */
 function openAdd() {
-  $('addModal').classList.remove('hidden');
   var uniq = function (a) { return Array.from(new Set(a.filter(Boolean))); };
   var all = Bank.all();
   $('subjList').innerHTML = uniq(all.map(function (q) { return q.subj; })).map(function (v) { return '<option value="' + esc(v) + '">'; }).join('');
   $('catList').innerHTML = uniq(all.map(function (q) { return q.cat; })).map(function (v) { return '<option value="' + esc(v) + '">'; }).join('');
   $('subList').innerHTML = uniq(all.map(function (q) { return q.sub; })).map(function (v) { return '<option value="' + esc(v) + '">'; }).join('');
   $('lesList').innerHTML = uniq(all.map(function (q) { return q.les; })).map(function (v) { return '<option value="' + esc(v) + '">'; }).join('');
-  if (!$('aSubj').value) { var last = store('gb_lastSubj') || { subj: '사회', cat: '역사퀴즈' }; $('aSubj').value = last.subj; $('aCat').value = last.cat; }
+  if (!$('aSubj').value) { var last = store('gb_lastSubj') || { subj: '', cat: '' }; $('aSubj').value = last.subj; $('aCat').value = last.cat; }
   addTypeChanged();
 }
-function closeAdd() { $('addModal').classList.add('hidden'); }
 function addTypeChanged() {
   var t = $('aType').value;
   $('aChWrap').classList.toggle('hidden', t !== '객관식');
@@ -1018,24 +1024,26 @@ async function saveAdd() {
     diff: $('aDiff').value, type: t, q: $('aQ').value.trim(),
     ch: [$('aC1').value.trim(), $('aC2').value.trim(), $('aC3').value.trim(), $('aC4').value.trim()],
     a: t === 'OX' ? $('aAox').value : t === '객관식' ? $('aAmc').value : $('aA').value.trim(),
-    alts: t === '단답' ? $('aAlt').value.trim() : '', exp: $('aExp').value.trim(), page: $('aPage').value.trim()
+    alts: t === '단답' ? $('aAlt').value.trim() : '', exp: $('aExp').value.trim(), page: $('aPage').value.trim(),
+    img: Bank.safeImg($('aImg').value), use: true
   };
-  if (!q.subj || !q.sub || !q.les || !q.q || !q.a) { toast('과목, 소단원, 차시, 문제, 정답은 꼭 써 주세요.'); return; }
+  if (!q.sub) q.sub = '전체';
+  if (!q.les) q.les = '전체';
+  if (!q.subj || !q.q || !q.a) { toast('과목, 문제, 정답은 꼭 써 주세요.'); return; }
+  if ($('aImg').value.trim() && !q.img) { toast('그림 주소는 https://로 시작해야 해요.'); return; }
   if (t === '객관식') {
     var nCh = q.ch.filter(Boolean).length;
     if (nCh < 2) { toast('객관식은 보기를 2개 이상 써 주세요.'); return; }
     if (!q.ch[+q.a - 1]) { toast('정답 번호의 보기가 비어 있어요.'); return; }
   } else q.ch = ['', '', '', ''];
   store('gb_lastSubj', { subj: q.subj, cat: q.cat });
-  q.id = Bank.nextId(q.sub); q.at = FB.ts();
+  q.id = Bank.nextId(q.sub, q.subj); q.at = FB.ts();
   try {
     var key = q.id.replace(/[.#$\[\]\/]/g, '_');
     await FB.set('bank/custom/' + key, q);
-    var b = (await FB.get('bank')) || {};
-    Bank.load(b.custom, b.alts);
+    await reloadBank();
     toast('저장했어요! (ID: ' + q.id + ')');
-    ['aQ', 'aC1', 'aC2', 'aC3', 'aC4', 'aA', 'aAlt', 'aExp', 'aPage'].forEach(function (i) { $(i).value = ''; });
-    if (V && V.status === 'lobby') loadScope();
+    ['aQ', 'aC1', 'aC2', 'aC3', 'aC4', 'aA', 'aAlt', 'aExp', 'aPage', 'aImg'].forEach(function (i) { $(i).value = ''; });
   } catch (e) { err(e); }
 }
 

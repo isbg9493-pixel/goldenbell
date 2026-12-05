@@ -7,13 +7,13 @@
   python3 tools/tsv2js.py 추가문제.tsv --append   # 기존 문제 뒤에 덧붙인다 (ID 중복은 건너뜀)
 
 TSV는 구글 시트에서 [파일 → 다운로드 → 탭으로 구분된 값(.tsv)]로 받은 것.
-열 순서(18열): ID 소단원 차시 배움주제 난이도 유형 문제 보기1 보기2 보기3 보기4 정답 인정답안 해설 쪽 사용 과목 분류
+열 순서(19열): ID 소단원 차시 배움주제 난이도 유형 문제 보기1 보기2 보기3 보기4 정답 인정답안 해설 쪽 사용 과목 분류 그림(선택)
 첫 줄이 머리글이면 자동으로 건너뛰고, ID가 비어 있으면 '소단원-번호'로 채운다.
 """
 import csv, io, json, re, sys, os
 
 COLS = ['ID', '소단원', '차시', '배움주제', '난이도', '유형', '문제', '보기1', '보기2', '보기3', '보기4',
-        '정답', '인정답안', '해설', '쪽', '사용', '과목', '분류']
+        '정답', '인정답안', '해설', '쪽', '사용', '과목', '분류', '그림']
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'questions.js')
 
 
@@ -70,7 +70,7 @@ def write(rows):
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     lines = [json.dumps(r, ensure_ascii=False) for r in rows]
     body = ',\n'.join(lines)
-    js = ('/* 도전! 역사 골든벨 — 기본 문제은행 (' + str(len(rows)) + '문항)\n'
+    js = ('/* 도전! 골든벨 — 기본 문제은행 (' + str(len(rows)) + '문항)\n'
           ' * 한 줄 = 문제 하나. 열 순서는 아래 QBANK_COLS 그대로 (원래 [문제은행] 시트와 같다)\n'
           ' * 새 문제는 맨 아래에 같은 모양으로 한 줄 추가하거나, tools/tsv2js.py로 TSV를 덧붙인다.\n'
           ' * 사용 칸을 "N"으로 바꾸면 지우지 않고 출제에서 뺀다. */\n'

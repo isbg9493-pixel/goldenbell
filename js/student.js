@@ -1,5 +1,5 @@
 /**
- * 도전! 역사 골든벨 — 학생 화면 (아이패드)
+ * 도전! 골든벨 — 학생 화면 (아이패드)
  *
  * 원본은 1.5초마다 서버에 물어봤지만(studentPoll), 여기서는 Firebase가 바뀌면 바로 그린다.
  * 학생이 쓰는 곳은 딱 네 군데 (보안 규칙이 지킨다)
@@ -205,6 +205,7 @@ function renderQ() {
     (V.mode === 'survival' && !me.alive ? '<div class="outban">' + (me.out === -1 ? '👀 게임 중간에 들어와서 관전 중이에요.' : '😢 탈락했어요.') + ' 연습으로 풀어 보세요! (결과에는 들어가지 않아요)</div>' : '') +
     '<div class="qhead">' + (V.phase === 'placement' ? '<span class="phasebadge">배치고사</span>' : '') + '<span class="no">문제 ' + qp.no + ' / ' + qp.total + '</span><span class="diff d' + qp.diff + '">' + qp.diff + '</span><span>' + esc(qp.type) + '</span></div>' +
     '<div class="qtext">' + esc(qp.q) + '</div>' +
+    (qp.img ? '<img class="qimg" src="' + esc(qp.img) + '" alt="문제 그림" referrerpolicy="no-referrer">' : '') +
     '<div class="tbar" id="tbar"><i id="tfill" style="width:100%"></i></div><div class="tsec" id="tsec"></div>' +
     body + '<div class="state" id="state"></div></div>';
   if ($('txt') && curAns) $('txt').value = curAns;
