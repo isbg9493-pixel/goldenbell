@@ -1,0 +1,54 @@
+/* 학생 화면 전용 — 원본 GAS 학생 화면 스타일 그대로 */
+.scr{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px;text-align:center}
+.title{font-size:clamp(34px,8vw,64px);font-weight:900;margin:0;background:linear-gradient(180deg,#fff6c8,var(--gold) 45%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.field{width:min(420px,90vw);font-size:24px;text-align:center;padding:14px}
+.big{font-size:24px;padding:16px 40px}
+.top{position:fixed;top:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:10px 16px;background:rgba(0,0,0,.3);font-size:16px;z-index:20}
+.top b{color:var(--gold)} .top .sp{flex:1}
+.top button{background:transparent;color:var(--ink);font-size:18px;padding:4px 8px}
+.main{padding:70px 18px 30px;max-width:900px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.qhead{display:flex;gap:10px;align-items:center;font-size:18px;color:var(--sub)}
+.qhead .no{font-size:22px;font-weight:900;color:var(--ink)}
+.qtext{font-size:clamp(22px,4.4vw,34px);font-weight:800;line-height:1.4;margin:14px 0 18px;word-break:keep-all}
+.tbar{height:14px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .2s linear}
+.tbar.warn i{background:var(--bad)}
+.tsec{text-align:right;font-weight:900;font-size:20px;margin-top:4px}
+.opts{display:grid;gap:12px;margin-top:14px}
+.opt{background:rgba(255,255,255,.08);border:3px solid var(--line);color:var(--ink);border-radius:18px;padding:18px;font-size:clamp(18px,3.6vw,26px);text-align:left;word-break:keep-all}
+.opt b{color:var(--gold);margin-right:8px}
+.opt.sel{border-color:var(--gold);background:rgba(255,213,74,.2)}
+.oxrow{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.oxb{height:min(38vw,220px);border-radius:28px;font-size:min(26vw,150px);font-weight:900;background:rgba(255,255,255,.06);border:5px solid}
+.oxb.o{color:#4fc3f7;border-color:#4fc3f7}.oxb.x{color:#ff6b8a;border-color:#ff6b8a}
+.oxb.sel{background:currentColor}.oxb.sel span{color:#0b1330}
+.ans{display:flex;gap:10px;margin-top:14px}
+.ans input{flex:1;font-size:26px;padding:14px;min-width:0}
+.ans button{font-size:22px;padding:0 24px}
+.state{margin-top:14px;font-size:18px;min-height:28px}
+.state.done{color:var(--ok);font-weight:800}
+.outban{background:rgba(255,90,106,.15);border:1px solid var(--bad);border-radius:14px;padding:10px 14px;font-size:16px;margin-bottom:10px}
+.res{font-size:clamp(60px,18vw,130px);font-weight:900;line-height:1}
+.res.ok{color:var(--ok)} .res.no{color:var(--bad)}
+.rlabel{font-size:clamp(26px,6vw,40px);font-weight:900}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;text-align:left;width:100%}
+.card .l{color:var(--gold);font-weight:800;font-size:15px}
+.card .v{font-size:24px;font-weight:800}
+.exp{font-size:19px;line-height:1.55;word-break:keep-all}
+.rank{width:100%;border-collapse:collapse;font-size:18px}
+.rank td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+.rank tr.me td{color:var(--gold);font-weight:900}
+.pill{display:inline-block;padding:6px 14px;border-radius:99px;background:#26356c;font-weight:700}
+.err{color:var(--bad);min-height:24px}
+.tbadge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:900;color:#0b1330;margin-right:6px}
+.tpick{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(520px,92vw)}
+.tpick button{padding:18px 10px;font-size:22px;border-radius:18px;color:#0b1330}
+.tpick small{display:block;font-size:14px;opacity:.8}
+.tbox{width:min(560px,94vw);border-radius:22px;padding:18px;background:var(--card);border:1px solid var(--line);border-top:8px solid var(--tc)}
+.tbox .tn{font-size:clamp(32px,8vw,52px);font-weight:900;color:var(--tc)}
+.tbox .mem{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.tbox .mem span{background:rgba(255,255,255,.08);padding:5px 10px;border-radius:99px}
+.lead{margin-top:14px;padding:14px;border-radius:16px;background:rgba(255,213,74,.12);border:1px dashed var(--gold)}
+.lead input{width:100%;font-size:22px;text-align:center;margin:8px 0}
+.mytm{margin-top:8px;font-size:18px}
+.reviveFx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:600;background:rgba(5,10,30,.7);font-size:clamp(40px,11vw,90px);font-weight:900;color:var(--gold)}

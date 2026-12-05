@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a1130">
+<title>도전! 역사 골든벨 · 우리 학교 연결하기</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔔</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/setup.css">
+</head>
+<!-- 다른 학교 선생님용 설정 안내: 각 선생님의 Firebase에 연결해 우리 반 기록은 그 선생님 Firebase에만 저장된다 -->
+<body>
+<canvas id="fxCanvas"></canvas>
+<div class="conn" id="conn"></div>
+<main class="s-wrap">
+  <header class="s-head">
+    <div id="bell"></div>
+    <p class="s-tag">다른 학교 선생님용</p>
+    <h1>도전! 역사 골든벨<br><span>우리 학교에 연결하기</span></h1>
+    <p class="s-lead">5학년 2학기 사회(역사) 문제 260여 개가 들어 있는 반 전체 골든벨이에요. 선생님 화면은 TV·전자칠판에, 학생은 아이패드로 QR을 찍어 들어와요. 선생님의 <b>Firebase(구글의 무료 실시간 저장소)</b>에 연결하면 우리 반 기록은 선생님 계정에만 저장돼요. 설치 없이 브라우저에서 10분이면 끝나요.</p>
+    <ul class="s-facts">
+      <li><span aria-hidden="true">💰</span><b>무료</b> Spark 요금제로 충분해요</li>
+      <li><span aria-hidden="true">👥</span><b>한 반 30명</b> 동시 접속도 넉넉해요</li>
+      <li><span aria-hidden="true">🔒</span><b>저장 정보</b> 학생이 입력한 이름과 답·점수뿐. 구글 계정은 받지 않아요</li>
+    </ul>
+  </header>
+
+  <ol class="s-steps">
+    <li class="card">
+      <h2><em>1</em> Firebase 프로젝트 만들기 <small>약 2분</small></h2>
+      <p><a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase 콘솔 ↗</a>에서 <b>프로젝트 만들기</b>를 눌러요. 이름은 <code>goldenbell-학교이름</code>처럼 아무거나 괜찮아요.</p>
+      <p>중간에 나오는 <b>Gemini</b>와 <b>Google 애널리틱스</b>는 꺼도 돼요.</p>
+      <p class="s-tip">💡 학교 구글 계정은 Firebase가 막혀 있는 경우가 많아요. 안 되면 <b>개인 구글 계정</b>으로 해 주세요.</p>
+    </li>
+    <li class="card">
+      <h2><em>2</em> 익명 로그인 켜기 <small>약 1분</small></h2>
+      <p>왼쪽 메뉴 <b>빌드 → Authentication → 시작하기</b> → <b>로그인 방법</b> 탭 → <b>익명</b> → <b>사용 설정</b> 켜고 저장.</p>
+      <p class="hint">학생은 구글 계정 없이 접속하고, 기기마다 이름 없는 번호를 자동으로 받아요.</p>
+    </li>
+    <li class="card">
+      <h2><em>3</em> Realtime Database 만들기 <small>약 1분</small></h2>
+      <p><b>빌드 → Realtime Database → 데이터베이스 만들기</b> → 위치는 <b>싱가포르(asia-southeast1)</b> → <b>잠금 모드로 시작</b>.</p>
+      <p class="hint">"Firestore"가 아니라 "Realtime Database"예요. 이름이 비슷하니 조심!</p>
+    </li>
+    <li class="card">
+      <h2><em>4</em> 보안 규칙 붙여 넣기 <small>약 1분</small></h2>
+      <p>Realtime Database 화면의 <b>규칙</b> 탭에서 원래 내용을 모두 지우고, 아래 버튼으로 복사한 규칙을 붙여 넣은 뒤 <b>게시</b>를 눌러요.</p>
+      <div class="row">
+        <button class="btn gold" type="button" id="copyRules">📋 보안 규칙 복사</button>
+        <button class="btn ghost" type="button" id="showRules">규칙 내용 보기</button>
+      </div>
+      <pre id="rulesBox" class="s-pre" hidden></pre>
+      <p class="hint">규칙이 하는 일: 학생은 자기 이름과 자기 답(문제 시간 안에만)만 쓸 수 있고, 게임 진행·문제은행·기록은 교사 비밀번호를 아는 기기만 다룰 수 있어요.</p>
+    </li>
+    <li class="card">
+      <h2><em>5</em> 웹 앱 등록하고 설정값 붙여 넣기 <small>약 2분</small></h2>
+      <p>왼쪽 위 <b>⚙️ → 프로젝트 설정</b> → 아래쪽 <b>내 앱</b>에서 <b>&lt;/&gt;</b>(웹) 아이콘 → 별명 아무거나 → <b>앱 등록</b>. (Firebase 호스팅 체크는 안 해도 돼요)</p>
+      <p>화면에 나오는 <code>const firebaseConfig = { … };</code> 부분을 통째로 복사해서 아래에 붙여 넣어요.</p>
+      <label class="lbl" for="cfg">firebaseConfig 붙여 넣기
+        <textarea id="cfg" spellcheck="false" placeholder='const firebaseConfig = {
+  apiKey: "AIza...",
+  authDomain: "....firebaseapp.com",
+  databaseURL: "https://...-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "...",
+  ...
+};'></textarea>
+      </label>
+    </li>
+    <li class="card">
+      <h2><em>6</em> 연결 시험 <small>10초</small></h2>
+      <p>버튼을 누르면 실제로 연결해 보고, 빠진 단계가 있으면 알려 줘요.</p>
+      <button class="btn gold big" type="button" id="test">연결 시험하기</button>
+      <div id="result" class="s-result" aria-live="polite"></div>
+    </li>
+    <li class="card">
+      <h2><em>7</em> 교사 비밀번호 정하기 <small>진행 화면에서</small></h2>
+      <p>연결에 성공하면 나오는 <b>진행자 화면</b>에서 <b>처음 비밀번호 정하기</b>를 눌러 비밀번호(4자 이상)를 정해요. 다른 기기(교실 PC, 전자칠판)에서도 이 비밀번호로 들어가요.</p>
+      <p class="hint">비밀번호는 Firebase 안에 아무도 읽을 수 없게 저장돼요. 잊어버리면 Firebase 콘솔 → Realtime Database → 데이터에서 <code>secret</code> 항목을 지우고 다시 정하면 돼요.</p>
+    </li>
+  </ol>
+  <footer class="s-foot hint">도전! 역사 골든벨 · 학생 기록은 선생님 Firebase에만 저장돼요.</footer>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script>window.NO_FB_BOOT = true;</script>
+<script src="js/config.js"></script>
+<script src="js/fx.js"></script>
+<script type="module" src="js/setup.js"></script>
+</body>
+</html>

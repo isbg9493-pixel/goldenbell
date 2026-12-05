@@ -1,0 +1,84 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "secret": {
+      ".read": false,
+      "pin": {
+        ".write": "auth != null && (!data.exists() || root.child('hosts/' + auth.uid).val() === data.val())",
+        ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 30"
+      }
+    },
+
+    "hosts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 30)"
+      }
+    },
+
+    "bank": {
+      ".read": "auth != null && root.child('secret/pin').exists() && root.child('hosts/' + auth.uid).val() === root.child('secret/pin').val()",
+      ".write": "auth != null && root.child('secret/pin').exists() && root.child('hosts/' + auth.uid).val() === root.child('secret/pin').val()"
+    },
+
+    "roomMeta": {
+      ".read": "auth != null && root.child('secret/pin').exists() && root.child('hosts/' + auth.uid).val() === root.child('secret/pin').val()",
+      ".write": "auth != null && root.child('secret/pin').exists() && root.child('hosts/' + auth.uid).val() === root.child('secret/pin').val()",
+      "$code": {
+        ".read": "auth != null",
+        ".validate": "$code.matches(/^[0-9]{4}$/)"
+      }
+    },
+
+    "used": {
+      ".read": "auth != null && root.child('secret/pin').exists() && root.child('hosts/' + auth.uid).val() === root.child('secret/pin').val()",
+      ".write": "auth != null && root.child('secret/pin').exists() && root.child('hosts/' + auth.uid).val() === root.child('secret/pin').val()"
+    },
+
+    "results": {
+      ".read": "auth != null && root.child('secret/pin').exists() && root.child('hosts/' + auth.uid).val() === root.child('secret/pin').val()",
+      ".write": "auth != null && root.child('secret/pin').exists() && root.child('hosts/' + auth.uid).val() === root.child('secret/pin').val()"
+    },
+
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('secret/pin').exists() && root.child('hosts/' + auth.uid).val() === root.child('secret/pin').val()",
+        ".validate": "$code.matches(/^[0-9]{4}$/)",
+
+        "roster": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('roomMeta/' + $code).exists() && !root.child('rooms/' + $code + '/kicked/' + $uid).exists()",
+            ".validate": "newData.hasChildren(['n', 'j']) && newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 16 && newData.child('j').isNumber()"
+          }
+        },
+
+        "pick": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/roster/' + $uid).exists() && root.child('rooms/' + $code + '/live/status').val() === 'lobby' && root.child('rooms/' + $code + '/live/teamJoin').val() === true && (!newData.exists() || root.child('rooms/' + $code + '/live/teams/' + newData.val()).exists())",
+            ".validate": "newData.isString() && newData.val().length <= 4"
+          }
+        },
+
+        "tname": {
+          "$tid": {
+            ".write": "auth != null && newData.exists() && root.child('rooms/' + $code + '/live/teams/' + $tid + '/leader').val() === auth.uid && (root.child('rooms/' + $code + '/live/status').val() === 'lobby' || root.child('rooms/' + $code + '/live/status').val() === 'teams')",
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+          }
+        },
+
+        "answers": {
+          "$idx": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('rooms/' + $code + '/roster/' + $uid).exists() && root.child('rooms/' + $code + '/live/status').val() === 'question' && root.child('rooms/' + $code + '/live/ik').val() === $idx && now >= root.child('rooms/' + $code + '/live/startAt').val() - 1000 && now <= root.child('rooms/' + $code + '/live/deadline').val() + 1500",
+              ".validate": "newData.hasChildren(['a', 'at']) && newData.child('a').isString() && newData.child('a').val().length >= 1 && newData.child('a').val().length <= 40 && newData.child('at').isNumber()"
+            }
+          }
+        }
+      }
+    }
+  }
+}

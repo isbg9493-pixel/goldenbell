@@ -1,0 +1,32 @@
+/* 설정 안내 페이지 (다른 학교 선생님용) */
+body{overflow:auto}
+.s-wrap{width:min(760px,100%);margin:0 auto;padding:0 16px 48px;display:flex;flex-direction:column;gap:18px}
+.s-head{padding:26px 4px 4px;display:flex;flex-direction:column;gap:12px;text-align:center;align-items:center}
+.s-tag{margin:0;color:var(--sub);font-weight:800}
+.s-head h1{margin:0;font-size:clamp(34px,8vw,56px);font-weight:900;line-height:1.15;background:linear-gradient(180deg,#fff6c8,var(--gold) 45%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.s-head h1 span{font-size:.6em}
+.s-lead{margin:0;color:#dfe5ff;line-height:1.7;word-break:keep-all;font-size:17px}
+.s-facts{list-style:none;padding:0;margin:0;display:grid;gap:8px;width:100%;text-align:left}
+.s-facts li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:baseline}
+.s-facts b{color:var(--gold);white-space:nowrap}
+.s-steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.card p{margin:0;line-height:1.65;word-break:keep-all}
+.s-steps h2{margin:0;font-size:clamp(20px,4.4vw,26px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.s-steps h2 em{font-style:normal;width:1.6em;height:1.6em;border-radius:50%;background:var(--gold);color:#2a1a00;display:inline-grid;place-items:center;font-size:.8em}
+.s-steps h2 small{font-weight:700;font-size:13px;color:var(--sub)}
+.s-steps a{color:var(--gold);font-weight:900}
+.s-steps code{background:rgba(0,0,0,.35);border-radius:6px;padding:1px 6px;font-size:.92em}
+.hint{color:var(--sub);font-size:15px}
+.s-tip{background:rgba(255,213,74,.1);border-left:4px solid var(--gold);border-radius:8px;padding:8px 12px;font-size:15px}
+.s-pre{background:#060b26;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;overflow:auto;max-height:320px;margin:0;white-space:pre}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lbl{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.lbl textarea{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:180px;resize:vertical}
+.big{font-size:20px;padding:14px 26px}
+.s-result{display:flex;flex-direction:column;gap:10px}
+.s-result .ok,.s-result .ng{border-radius:14px;padding:12px 14px;font-weight:700;line-height:1.6}
+.s-result .ok{background:rgba(47,212,124,.14);border:2px solid var(--ok)}
+.s-result .ng{background:rgba(255,90,106,.12);border:2px solid var(--bad)}
+.s-result .link{word-break:break-all;background:rgba(0,0,0,.35);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700}
+.s-foot{text-align:center;padding-top:8px}

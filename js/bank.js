@@ -1,0 +1,151 @@
+/**
+ * 도전! 역사 골든벨 — 문제은행 도구 (진행 화면만 쓴다)
+ *
+ * 문제는 두 곳에서 온다
+ *   1) data/questions.js   : 저장소에 들어 있는 기본 문제 (원래 [문제은행] 시트 18열 그대로)
+ *   2) Firebase bank/custom: 진행 화면 [+ 문제 추가]로 넣은 문제
+ *   + Firebase bank/alts   : 정답 공개 화면에서 [정답 인정]하며 '다음부터도 인정'한 답
+ *
+ * 학생 화면은 이 파일과 문제은행을 불러오지 않는다. 학생에게는 진행 화면이 '정답을 뺀 문제'만 보낸다.
+ */
+'use strict';
+var BANK_COLS = ['ID', '소단원', '차시', '배움주제', '난이도', '유형', '문제', '보기1', '보기2', '보기3', '보기4', '정답', '인정답안', '해설', '쪽', '사용', '과목', '분류'];
+var SUBNAME = {
+  '1-1': '선사 시대와 고조선', '1-2': '고대 사람들의 생각과 생활', '1-3': '고려 사회와 사람들의 생활',
+  '2-1': '유교 문화와 조선 사회', '2-2': '조선 후기 사회 변화', '3-1': '식민 통치와 저항', '3-2': '8·15 광복과 6·25 전쟁'
+};
+var MARKS = '①②③④';
+
+var Bank = (function () {
+  var list = [], byId = {};
+
+  /** 시트 한 줄(배열) → 문제 객체 */
+  function fromRow(r) {
+    var g = function (i) { return r[i] == null ? '' : String(r[i]).trim(); };
+    return {
+      id: g(0), sub: g(1), les: g(2), topic: g(3), diff: g(4), type: g(5), q: g(6),
+      ch: [g(7), g(8), g(9), g(10)], a: g(11), alts: splitAlts(g(12)), exp: g(13), page: g(14),
+      use: g(15).toUpperCase() !== 'N', subj: g(16) || '사회', cat: g(17)
+    };
+  }
+  function splitAlts(s) { return String(s || '').split(/[,，]/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function valid(q) {
+    return q.id && q.sub && q.les && q.q && q.a && ['하', '중', '상'].indexOf(q.diff) >= 0 && ['단답', 'OX', '객관식'].indexOf(q.type) >= 0;
+  }
+
+  /** 기본 문제 + Firebase 문제를 합친다. custom과 alts는 Firebase에서 읽은 값 */
+  function load(custom, extraAlts) {
+    list = []; byId = {};
+    var bad = 0;
+    (window.QBANK || []).forEach(function (r) {
+      var q = fromRow(r);
+      if (!q.id && !q.q) return;               // 빈 줄
+      if (!valid(q)) { bad++; return; }
+      q.src = 'file';
+      add(q);
+    });
+    Object.keys(custom || {}).forEach(function (k) {
+      var c = custom[k]; if (!c) return;
+      var q = { id: c.id || k, sub: c.sub, les: c.les, topic: c.topic || '', diff: c.diff, type: c.type, q: c.q,
+        ch: arr(c.ch).concat(['', '', '', '']).slice(0, 4), a: c.a, alts: splitAlts(c.alts), exp: c.exp || '', page: c.page || '',
+        use: c.use !== false, subj: c.subj || '사회', cat: c.cat || '', src: 'custom', key: k };
+      if (valid(q)) add(q); else bad++;
+    });
+    Object.keys(extraAlts || {}).forEach(function (id) {
+      var q = byId[id]; if (!q) return;
+      splitAlts(extraAlts[id]).forEach(function (a) { if (q.alts.indexOf(a) < 0) q.alts.push(a); });
+    });
+    if (bad) console.warn('[Bank] 형식이 맞지 않아 빠진 문제', bad, '개');
+    return { total: list.length, bad: bad };
+  }
+  function add(q) { if (byId[q.id]) { console.warn('[Bank] ID 중복, 뒤엣것 무시:', q.id); return; } byId[q.id] = q; list.push(q); }
+
+  /** 정답 비교용으로 다듬기: 띄어쓰기·문장부호·괄호 빼고 소문자 */
+  function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[\s·.,!?'"“”‘’『』「」《》〈〉()\[\]{}<>~\-_/]/g, ''); }
+  function isRight(q, ans) {
+    var a = String(ans == null ? '' : ans).trim();
+    if (!a) return false;
+    if (q.type === 'OX') return a.toUpperCase() === q.a.toUpperCase();
+    if (q.type === '객관식') return a === String(q.a).replace(/[^1-4]/g, '');
+    var n = norm(a);
+    return [q.a].concat(q.alts).some(function (x) { return norm(x) && norm(x) === n; });
+  }
+  /** 화면에 보일 정답 (객관식은 '③ 보기내용') */
+  function answerText(q) {
+    if (q.type === '객관식') { var i = +String(q.a).replace(/[^1-4]/g, '') - 1; return MARKS[i] + ' ' + (q.ch[i] || ''); }
+    return q.a;
+  }
+  /** 학생에게 보내는 문제 (정답·해설 없음) */
+  function pub(q, no, total, sec) {
+    return { id: q.id, no: no, total: total, sec: sec, diff: q.diff, type: q.type, q: q.q,
+      ch: q.type === '객관식' ? q.ch : [], subj: q.subj, cat: q.cat, sub: q.sub, les: q.les, page: q.page };
+  }
+
+  function lessonKey(q) { return q.subj + '|' + q.cat + '|' + q.sub + '|' + q.les; }
+
+  /** 범위 고르기 화면용 나무: 과목·분류 → 소단원 → 차시 (남은 문제 수 포함) */
+  function tree(used) {
+    used = used || {};
+    var groups = {}, order = [];
+    list.forEach(function (q) {
+      if (!q.use) return;
+      var gk = q.subj + '|' + q.cat;
+      if (!groups[gk]) { groups[gk] = { gkey: gk, subj: q.subj, cat: q.cat, subs: {}, so: [] }; order.push(gk); }
+      var g = groups[gk];
+      if (!g.subs[q.sub]) { g.subs[q.sub] = { skey: gk + '|' + q.sub, sub: q.sub, lessons: {}, lo: [] }; g.so.push(q.sub); }
+      var s = g.subs[q.sub];
+      if (!s.lessons[q.les]) { s.lessons[q.les] = { key: lessonKey(q), les: q.les, all: { 하: 0, 중: 0, 상: 0 }, avail: { 하: 0, 중: 0, 상: 0 } }; s.lo.push(q.les); }
+      var l = s.lessons[q.les];
+      l.all[q.diff]++;
+      if (!used[q.id]) l.avail[q.diff]++;
+    });
+    var cmp = function (a, b) { return a.localeCompare(b, 'ko', { numeric: true }); };
+    return order.map(function (gk) {
+      var g = groups[gk];
+      return { gkey: g.gkey, subj: g.subj, cat: g.cat, subs: g.so.sort(cmp).map(function (sk) {
+        var s = g.subs[sk];
+        return { skey: s.skey, sub: s.sub, lessons: s.lo.sort(cmp).map(function (lk) { return s.lessons[lk]; }) };
+      }) };
+    });
+  }
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  /**
+   * 출제할 문제 고르기
+   * opt: {lessons:[key], counts:{하,중,상}, order:'diff'|'random', fillUsed:bool}
+   * 돌려줌: {ids:[...], notes:[모자란 안내]}
+   */
+  function pick(opt, used) {
+    used = used || {};
+    var sel = {}; (opt.lessons || []).forEach(function (k) { sel[k] = 1; });
+    var notes = [], chosen = [];
+    ['하', '중', '상'].forEach(function (d) {
+      var want = +(opt.counts && opt.counts[d]) || 0; if (!want) return;
+      var pool = list.filter(function (q) { return q.use && q.diff === d && sel[lessonKey(q)]; });
+      var fresh = shuffle(pool.filter(function (q) { return !used[q.id]; }));
+      var got = fresh.slice(0, want);
+      if (got.length < want && opt.fillUsed) {
+        var old = shuffle(pool.filter(function (q) { return used[q.id]; }));
+        got = got.concat(old.slice(0, want - got.length));
+      }
+      if (got.length < want) notes.push('난이도 ' + d + ' 문제가 ' + want + '개 중 ' + got.length + '개만 있어서 그만큼만 내요.');
+      chosen = chosen.concat(got);
+    });
+    if (opt.order === 'random') shuffle(chosen);
+    return { ids: chosen.map(function (q) { return q.id; }), notes: notes };
+  }
+
+  /** 새로 추가할 문제의 ID: 소단원-번호 (기존 번호와 안 겹치게) */
+  function nextId(sub) {
+    var max = 0;
+    list.forEach(function (q) { if (q.sub === sub) { var m = String(q.id).match(/-(\d+)$/); if (m) max = Math.max(max, +m[1]); } });
+    return sub + '-' + String(max + 1).padStart(3, '0');
+  }
+
+  return {
+    load: load, get: function (id) { return byId[id] || null; }, all: function () { return list; },
+    norm: norm, isRight: isRight, answerText: answerText, pub: pub, tree: tree, pick: pick, nextId: nextId,
+    lessonKey: lessonKey, splitAlts: splitAlts
+  };
+})();

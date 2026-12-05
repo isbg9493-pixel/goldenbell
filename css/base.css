@@ -1,0 +1,51 @@
+/* 도전! 역사 골든벨 — 공통 디자인 (진행·학생·설정 화면이 함께 쓴다)
+   원본 GAS 판의 색·버튼·애니메이션을 그대로 옮겼다. 색을 바꿀 땐 :root 변수만 고치면 된다. */
+:root{
+  --bg1:#0a1130; --bg2:#18275a; --gold:#ffd54a; --gold2:#f4a920; --ink:#f5f7ff; --sub:#a9b4dd;
+  --ok:#2fd47c; --bad:#ff5a6a; --card:rgba(255,255,255,.07); --line:rgba(255,255,255,.14);
+  --하:#4fc3f7; --중:#ffb74d; --상:#ff6b8a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);
+  background:radial-gradient(1200px 700px at 50% -10%,#2b3f86 0%,var(--bg2) 35%,var(--bg1) 100%) fixed;touch-action:manipulation;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:0;border-radius:14px;font-weight:700;transition:transform .08s, filter .15s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn{padding:12px 20px;font-size:17px;background:#2c3c78;color:var(--ink)}
+.btn:hover{filter:brightness(1.15)}
+.btn.gold{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2a1a00;box-shadow:0 6px 20px rgba(255,190,40,.35)}
+.btn.red{background:#b8324a}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+input,select,textarea{font-family:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+.diff{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:800;color:#0b1330}
+.diff.d하{background:var(--하)} .diff.d중{background:var(--중)} .diff.d상{background:var(--상)}
+.hidden{display:none!important}
+.muted{color:var(--sub)}
+.fadein{animation:fadein .4s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-14px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(5px)}}
+.flip{animation:flip .8s ease both}
+@keyframes flip{0%{transform:perspective(800px) rotateX(90deg);opacity:0}60%{transform:perspective(800px) rotateX(-12deg);opacity:1}100%{transform:none}}
+.glow{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{0%,100%{text-shadow:0 0 12px rgba(255,213,74,.4)}50%{text-shadow:0 0 34px rgba(255,213,74,.95)}}
+.bellwrap{display:inline-block;transform-origin:50% 6%}
+.bellwrap.ring{animation:ring 1.2s ease-in-out infinite}
+@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}35%{transform:rotate(-16deg)}55%{transform:rotate(11deg)}75%{transform:rotate(-6deg)}}
+.bellwrap .clap{transform-origin:50% 0;animation:clap 1.2s ease-in-out infinite}
+@keyframes clap{0%,100%{transform:rotate(0)}20%{transform:rotate(-20deg)}40%{transform:rotate(18deg)}60%{transform:rotate(-10deg)}}
+#fxCanvas{position:fixed;inset:0;pointer-events:none;z-index:999}
+.countdown{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:900;background:rgba(5,10,30,.55);pointer-events:none}
+.countdown b{font-size:min(38vw,320px);color:var(--gold);text-shadow:0 0 50px rgba(255,200,60,.8);animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.phasebadge{background:#b388ff;color:#1a0b3a;padding:3px 10px;border-radius:99px;font-weight:900;font-size:14px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000c;padding:14px 22px;border-radius:14px;font-size:17px;z-index:1000;max-width:90vw;white-space:pre-line}
+/* 연결 끊김 띠 */
+.conn{position:fixed;left:0;right:0;top:0;z-index:2000;background:var(--bad);color:#fff;text-align:center;font-weight:800;padding:6px;font-size:15px;transform:translateY(-100%);transition:transform .3s}
+.conn.bad{transform:none}
+.fail{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.fail h2{margin:0;font-size:30px}
+.fail p{color:var(--sub);font-size:18px;max-width:560px;line-height:1.6;word-break:keep-all}
