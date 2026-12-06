@@ -73,6 +73,7 @@ async function afterLogin() {
   try {
     var b = (await FB.get('bank')) || {};
     var r = Bank.load(b.custom, b.alts);
+    syncPractice(b);   // 혼자 연습용 사본(practice/)도 최신으로
     if (!r.total) toast('문제은행이 비어 있어요. data/questions.js를 확인해 주세요.', 6000);
     else if (r.bad) toast('형식이 맞지 않는 문제 ' + r.bad + '개는 빠졌어요 (콘솔에서 확인).', 5000);
   } catch (e) { err(e); }

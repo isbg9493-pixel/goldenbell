@@ -11,7 +11,7 @@
 | `index.html` + `js/student.js` + `css/student.css` | 학생 화면 (QR → `?r=방코드`) |
 | `host.html` + `js/host.js` + `css/host.css` | 진행(교사) 화면. 교사 비밀번호로 입장 |
 | `setup.html` + `js/setup.js` + `css/setup.css` | 다른 학교 선생님용 Firebase 연결 안내 |
-| `practice.html` + `js/practice.js` + `css/practice.css` | 🔔 **혼자 연습** (방·Firebase 없음): 기본 문제은행으로 골든벨(틀리면 끝)·연습(끝까지) 모드, 범위(소단원)·문제 수·20초 제한, 틀린 문제 다시 풀기, 최고 기록은 이 기기에만(`gb_pr_best`). MKL 없음. 체크보드 학생 화면 '바로가기'에서 들어온다. 선생님이 올린 문제(bank/custom)는 교사만 읽혀서 안 나온다 |
+| `practice.html` + `js/practice.js` + `css/practice.css` | 🔔 **혼자 연습** (방·Firebase 없음): 기본 문제은행으로 골든벨(틀리면 끝)·연습(끝까지) 모드, 범위(소단원)·문제 수·20초 제한, 틀린 문제 다시 풀기, 최고 기록은 이 기기에만(`gb_pr_best`). MKL 없음. 체크보드 학생 화면 '바로가기'에서 들어온다. **선생님이 올린 다른 과목 문제도 나온다**: 진행 화면이 로그인·문제 저장 때마다 `practice/{custom, alts}` 사본을 자동으로 맞춤(📚 문제은행 창 '혼자 연습에 내 문제도 열기', 끄면 `bank/practiceOff`=true·사본 삭제). 연결이 안 되면 기본 문제만. 열어 둔 문제는 정답도 학생 기기로 간다 |
 | `js/fb.js` | Firebase 연결(모듈). 다른 파일은 SDK 대신 `window.FB`만 쓴다 |
 | `js/fx.js` | 공통: 종 그림, 효과음(SFX), 꽃가루(FX), esc/store/toast/arr, 팀 순위 계산 |
 | `js/avatar.js` | 참가자 캐릭터 SVG (골든벨 모자·교복·보드판). 남/여, 자세 show·cheer·out, 표정, 보드판 글씨, 팀 모자 색 |
@@ -45,6 +45,8 @@ secret/pin                       교사 비밀번호 (아무도 못 읽음)
 hosts/{uid}                      이 기기가 입력한 비밀번호 → 규칙이 secret/pin과 비교해 '교사'로 인정
 bank/custom/{ID}                 엑셀로 올리거나 한 문제씩 넣은 문제 (교사만). 기본 문제와 ID가 같으면 그 문제를 덮어씀(고치기·숨기기)
 bank/alts/{문제ID}               [정답 인정]에서 '다음부터도 인정'한 답 (쉼표 구분)
+bank/practiceOff                 true 면 혼자 연습에 선생님 문제를 열지 않음
+practice                         {custom, alts, at} 혼자 연습용 사본 — 누구나 읽기, 교사만 쓰기(진행 화면이 자동으로 맞춤)
 roomMeta/{방4자리}               {name, created, games, used, last}   목록은 교사만, 한 방은 누구나 읽기
 rooms/{방}/live                  진행 상태 (학생이 보는 것. 정답은 공개 뒤 rv에만)
 rooms/{방}/roster/{uid}          {n:이름, j:입장시각, g:'m'|'f' 캐릭터}   ← 학생이 자기 것만 씀

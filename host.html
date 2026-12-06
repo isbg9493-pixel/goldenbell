@@ -8,8 +8,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔔</text></svg>">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="css/base.css?v=20261206a">
-<link rel="stylesheet" href="css/host.css?v=20261206a">
+<link rel="stylesheet" href="css/base.css?v=20261206c">
+<link rel="stylesheet" href="css/host.css?v=20261206c">
 </head>
 <!-- 진행(교사) 화면: 큰 화면(TV·전자칠판)에 띄운다. 교사 비밀번호로 들어온다 -->
 <body>
@@ -64,6 +64,7 @@
       <div class="seg"><button id="bt_up" onclick="bankTab('up')">📤 엑셀로 올리기</button><button id="bt_add" onclick="bankTab('add')">✏️ 한 문제 추가</button><button id="bt_list" onclick="bankTab('list')">📋 문제 목록</button></div>
       <button class="btn ghost" onclick="closeBank()">닫기</button>
     </div>
+    <label class="muted" style="display:flex;gap:8px;align-items:center;margin:6px 0 10px"><input type="checkbox" id="prOpen" onchange="setPracticeOpen(this.checked)"> 🔔 학생 <b>혼자 연습</b>에 내가 올린 문제도 열기 <span id="prState"></span></label>
 
     <div id="bp_up">
       <ol class="steps3">
@@ -144,15 +145,15 @@
 <div id="toast" class="toast hidden"></div>
 <div id="cdown" class="countdown hidden"><b id="cdnum">3</b></div>
 
-<script src="js/config.js?v=20261206a"></script>
-<script src="js/fx.js?v=20261206a"></script>
-<script src="js/avatar.js?v=20261206a"></script>
-<script src="data/questions.js?v=20261206a"></script>
-<script src="js/bank.js?v=20261206a"></script>
-<script src="js/host.js?v=20261206a"></script>
-<script src="js/importer.js?v=20261206a"></script>
-<script src="js/mkl.js?v=20261206a"></script>
+<script src="js/config.js?v=20261206c"></script>
+<script src="js/fx.js?v=20261206c"></script>
+<script src="js/avatar.js?v=20261206c"></script>
+<script src="data/questions.js?v=20261206c"></script>
+<script src="js/bank.js?v=20261206c"></script>
+<script src="js/host.js?v=20261206c"></script>
+<script src="js/importer.js?v=20261206c"></script>
+<script src="js/mkl.js?v=20261206c"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script type="module" src="js/fb.js?v=20261206a"></script>
+<script type="module" src="js/fb.js?v=20261206c"></script>
 </body>
 </html>

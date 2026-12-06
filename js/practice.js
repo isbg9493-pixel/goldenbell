@@ -6,12 +6,21 @@
  *  - 모드: 🔔 골든벨(한 번 틀리면 끝, 몇 문제까지 버텼나) / 📚 연습(끝까지, 틀린 문제 다시 풀기)
  *  - 문제 수 10·20·30, 문제마다 시간 제한(선택 20초)
  *  - 기록(최고 기록)은 이 기기에만(localStorage 'gb_pr_best'). MKL·서버 저장 없음(연습이라 보상도 없다)
- * 선생님이 엑셀로 올린 문제(Firebase bank/custom)는 교사만 읽을 수 있어서 여기에는 나오지 않는다.
+ * 선생님이 올린 다른 과목 문제는 진행 화면이 practice/{custom, alts} 에 사본을 둬서 함께 나온다(Firebase 연결이 안 되면 기본 문제만).
  */
 'use strict';
 (function () {
   Bank.load(null, null);
   var ALL = Bank.all().filter(function (q) { return q.use; });
+  var EXTRA = 0;   // 선생님이 연 문제 수
+  // Firebase 가 붙으면 선생님이 열어 둔 문제(practice/)를 합친다. 판을 하는 중이면 처음 화면으로 돌아갈 때 반영
+  fbReady.then(function (FB) { return FB.get('practice'); }).then(function (p) {
+    if (!p || !p.custom) return;
+    Bank.load(p.custom, p.alts);
+    ALL = Bank.all().filter(function (q) { return q.use; });
+    EXTRA = Object.keys(p.custom).filter(function (k) { return p.custom[k] && p.custom[k].use !== false; }).length;
+    if (!P || P.over) home();
+  }).catch(function (e) { console.warn('[practice] 선생님 문제 없이 기본 문제로', e); });
   var DPT = { 하: 1, 중: 2, 상: 3 };
   var SET = store('gb_pr_set') || { mode: 'bell', n: 10, timer: true, subs: null, g: 'm' };
   var P = null;   // 지금 판
@@ -38,11 +47,12 @@
   function home() {
     stopTimer();
     var G = groups();
-    if (!SET.subs) { SET.subs = {}; G.forEach(function (g) { g.subs.forEach(function (s) { SET.subs[s.key] = true; }); }); }
+    if (!SET.subs) SET.subs = {};   // 정하지 않은 소단원(새 과목 포함)은 고른 것으로 본다
     var b = best();
     var opt = function (k, v, label) { return '<button data-k="' + k + '" data-v="' + v + '" class="' + (String(SET[k]) === String(v) ? 'on' : '') + '">' + label + '</button>'; };
     $('app').innerHTML =
       '<div style="text-align:center">' + bellSVG(110) + '</div><h1 class="pr-title">골든벨 혼자 연습</h1>' +
+      (EXTRA ? '<p class="pr-best">📚 선생님이 연 문제 ' + EXTRA + '개도 함께 나와요</p>' : '') +
       '<p class="pr-best">🏆 내 최고 기록 — 골든벨 <b>' + b.bell + '</b>문제 연속 · 연습 <b>' + b.prac + '</b>점</p>' +
       '<div class="pr-card"><h3>① 어떻게 할까요?</h3><div class="pr-opts">' +
         opt('mode', 'bell', '🔔 골든벨 (틀리면 끝)') + opt('mode', 'prac', '📚 연습 (끝까지)') + '</div></div>' +
@@ -52,7 +62,7 @@
       '<div class="pr-card"><h3>④ 범위 (소단원)</h3>' +
         G.map(function (g) {
           return '<p class="muted" style="margin:6px 0">' + esc(g.name) + ' <button class="btn ghost" style="padding:4px 10px;font-size:14px" data-all="' + esc(g.name) + '">모두 / 해제</button></p><div class="pr-sub">' +
-            g.subs.map(function (s) { return '<label><input type="checkbox" data-s="' + esc(s.key) + '"' + (SET.subs[s.key] ? ' checked' : '') + '> ' + esc(subLabel(s)) + '<small>' + s.n + '문제</small></label>'; }).join('') + '</div>';
+            g.subs.map(function (s) { return '<label><input type="checkbox" data-s="' + esc(s.key) + '"' + (SET.subs[s.key] !== false ? ' checked' : '') + '> ' + esc(subLabel(s)) + '<small>' + s.n + '문제</small></label>'; }).join('') + '</div>';
         }).join('') +
       '</div><button class="btn gold pr-go" id="go">시작! 🔔</button>';
     $('app').querySelectorAll('.pr-opts button').forEach(function (bt) {
@@ -62,7 +72,7 @@
     $('app').querySelectorAll('[data-all]').forEach(function (bt) {
       bt.onclick = function () {
         var g = G.find(function (x) { return x.name === bt.dataset.all; }); if (!g) return;
-        var on = !g.subs.every(function (s) { return SET.subs[s.key]; });
+        var on = !g.subs.every(function (s) { return SET.subs[s.key] !== false; });
         g.subs.forEach(function (s) { SET.subs[s.key] = on; }); save(); home();
       };
     });
@@ -74,7 +84,7 @@
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function start(list) {
     SFX.unlock();
-    var pool = Array.isArray(list) ? list.slice() : ALL.filter(function (q) { return SET.subs[subKey(q)]; });
+    var pool = Array.isArray(list) ? list.slice() : ALL.filter(function (q) { return SET.subs[subKey(q)] !== false; });
     if (!pool.length) return toast('범위를 하나 이상 골라 주세요');
     pool = shuffle(pool).slice(0, Array.isArray(list) ? pool.length : SET.n);
     // 골든벨은 진짜 대회처럼 쉬운 문제부터
@@ -133,7 +143,7 @@
   }
 
   function finish(quit) {
-    stopTimer();
+    stopTimer(); P.over = true;
     var b = best(), bell = SET.mode === 'bell' && !P.retry, rec = false;
     if (!quit && !P.retry) {
       if (bell && P.ok > b.bell) { b.bell = P.ok; rec = true; }

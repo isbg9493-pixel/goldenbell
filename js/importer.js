@@ -55,8 +55,28 @@ function bankTab(t) {
 async function reloadBank() {
   var b = (await FB.get('bank')) || {};
   var r = Bank.load(b.custom, b.alts);
+  syncPractice(b);
   if (typeof V !== 'undefined' && V && V.status === 'lobby' && $('scope')) loadScope();
   return r;
+}
+
+/* ════════════ 🔔 혼자 연습에 내 문제 열기 ════════════
+ * 학생 혼자 연습(practice.html)은 bank 를 못 읽는다(교사만) → 선생님 기기가 practice/{custom, alts} 에 사본을 둔다(누구나 읽기).
+ * 문제를 올리거나 고칠 때마다(reloadBank)·로그인할 때 자동으로 맞춘다. bank/practiceOff = true 면 사본을 지운다.
+ * 주의: 연습에서 채점하려면 정답도 함께 가야 해서, 열어 둔 문제의 정답은 학생 기기에서도 볼 수 있다. */
+async function syncPractice(b) {
+  try {
+    var off = b.practiceOff === true;
+    if ($('prOpen')) $('prOpen').checked = !off;
+    if (off) { await FB.remove('practice'); if ($('prState')) $('prState').textContent = '(닫힘)'; return; }
+    var n = Object.keys(b.custom || {}).filter(function (k) { return b.custom[k] && b.custom[k].use !== false; }).length;
+    await FB.set('practice', { custom: b.custom || null, alts: b.alts || null, at: FB.ts() });
+    if ($('prState')) $('prState').textContent = '(내 문제 ' + n + '개 열림)';
+  } catch (e) { console.warn('[practice] 사본을 못 맞춤 — 규칙을 다시 게시해 주세요', e); if ($('prState')) $('prState').textContent = '⚠️ 보안 규칙을 다시 게시해 주세요'; }
+}
+async function setPracticeOpen(on) {
+  if (on === false && !confirm('학생 혼자 연습에서 내가 올린 문제를 닫을까요?\n(기본 문제 257개는 계속 나와요)')) { $('prOpen').checked = true; return; }
+  try { await FB.set('bank/practiceOff', on ? null : true); await reloadBank(); toast(on ? '혼자 연습에 내 문제도 열었어요.' : '혼자 연습에서 내 문제를 닫았어요.'); } catch (e) { err(e); }
 }
 
 /* ════════════ 양식 내려받기 ════════════ */
