@@ -7,6 +7,7 @@
  *   rooms/{방}/answers/{문항}/{내 uid}  답 (문제 시간 안에만)
  *   rooms/{방}/pick/{내 uid}            팀 고르기 (선생님이 켰을 때만)
  *   rooms/{방}/tname/{팀}               팀 이름 (그 팀 리더만)
+ *   rooms/{방}/claim/{체크보드번호}     학급 명단 입장일 때 내 이름 잡기 (한 이름에 한 기기, 💰 MKL 용)
  * 기기마다 익명 번호(uid)가 있어서, 새로고침해도 같은 학생으로 이어진다.
  */
 'use strict';
@@ -35,10 +36,53 @@ async function changeG() {
 $('room').value = qs('r') || store('gb_lastroom') || '';
 $('name').value = store('gb_name') || '';
 
+/* ── 💰 학급 명단 입장: 선생님이 켜면(rooms/{방}/cls) 이름을 쓰는 대신 우리반 명단에서 내 이름을 누른다 ── */
+var CLS = null, CLAIM = {}, selHs = '';
+async function loadCls() {
+  var c = $('room').value.replace(/[^0-9]/g, '');
+  if (c.length !== 4) { CLS = null; drawCls(); return; }
+  try {
+    await fbReady; uid = FB.uid;
+    var cls = await FB.get('rooms/' + c + '/cls');
+    CLS = cls && Object.keys(cls).length ? cls : null;
+    CLAIM = CLS ? ((await FB.get('rooms/' + c + '/claim')) || {}) : {};
+    if (CLS && !selHs) selHs = Object.keys(CLAIM).find(function (h) { return CLAIM[h] === uid; }) || '';
+  } catch (e) { CLS = null; }
+  drawCls();
+}
+function clsButtons(onPick) {
+  return Object.keys(CLS).sort(function (a, b) { return (CLS[a].no || 0) - (CLS[b].no || 0); }).map(function (h) {
+    var other = CLAIM[h] && CLAIM[h] !== uid;
+    return '<button type="button" class="cbtn' + (h === selHs ? ' on' : '') + '"' + (other ? ' disabled' : '') + ' onclick="' + onPick + '(\'' + h + '\')"><small>' + (CLS[h].no || '') + '</small>' + esc(CLS[h].n) + '</button>';
+  }).join('');
+}
+function drawCls() {
+  var box = $('clsPick'); if (!box) return;
+  $('name').classList.toggle('hidden', !!CLS);
+  box.classList.toggle('hidden', !CLS);
+  if (CLS) box.innerHTML = '<div class="muted">우리반 명단에서 내 이름을 눌러 주세요</div><div class="cgrid">' + clsButtons('pickHs') + '</div>';
+}
+function pickHs(h) { selHs = h; SFX.submit(); drawCls(); if ($('joinErr').textContent.indexOf('이름') >= 0) $('joinErr').textContent = ''; }
+$('room').addEventListener('input', function () { if ($('room').value.replace(/[^0-9]/g, '').length === 4) loadCls(); else { CLS = null; drawCls(); } });
+if ($('room').value.length === 4) loadCls();
+/* 이름을 직접 쓰고 들어왔는데 선생님이 학급 명단을 켠 경우: 대기실에서 내 이름을 한 번 고른다 */
+function renderLinkPick() {
+  CLS = R.cls; CLAIM = R.claim || {};
+  $('main').innerHTML = '<div class="scr fadein" style="min-height:70vh"><h2 style="margin:0">💰 우리반 명단에서 내 이름을 눌러 주세요</h2><p class="muted">그래야 골든벨이 끝나고 MKL을 받을 수 있어요</p><div class="cgrid">' + clsButtons('linkHs') + '</div><div class="err" id="lkErr"></div></div>';
+}
+async function linkHs(h) {
+  try {
+    var up = {}; up['claim/' + h] = uid; up['roster/' + uid + '/hs'] = h; up['roster/' + uid + '/n'] = String(R.cls[h].n).slice(0, 16);
+    await FB.update(rp(), up); selHs = h; lastKey = ''; SFX.submit();
+    $('tMe').textContent = R.cls[h].n;
+  } catch (e) { if ($('lkErr')) $('lkErr').textContent = '그 이름은 이미 다른 기기가 골랐어요. 선생님께 말씀드려 주세요.'; }
+}
+
 async function join() {
   SFX.unlock();
   var c = $('room').value.replace(/[^0-9]/g, ''), n = $('name').value.trim().replace(/\s+/g, ' ');
   if (c.length !== 4) { $('joinErr').textContent = '방 코드 4자리를 확인해 주세요.'; return; }
+  if (CLS) { if (!selHs || !CLS[selHs]) { $('joinErr').textContent = '명단에서 내 이름을 눌러 주세요.'; return; } n = String(CLS[selHs].n); }
   if (!n) { $('joinErr').textContent = '이름을 써 주세요.'; return; }
   if (n.length > 12) { $('joinErr').textContent = '이름은 12자까지예요.'; return; }
   if (!myG) { $('joinErr').textContent = '내 캐릭터를 골라 주세요.'; return; }
@@ -52,10 +96,18 @@ async function join() {
     var roster = room.roster || {}, mine = roster[uid];
     // 같은 이름이 이미 있으면 (2), (3)…을 붙인다
     var name = n, k = 2, taken = function (x) { return Object.keys(roster).some(function (u) { return u !== uid && roster[u].n === x; }); };
-    while (taken(name)) name = n + '(' + (k++) + ')';
-    if (!mine || mine.n !== name || mine.g !== myG) await FB.set('rooms/' + c + '/roster/' + uid, { n: name, j: mine ? mine.j : FB.ts(), g: myG });
+    var cls = room.cls && Object.keys(room.cls).length ? room.cls : null;
+    if (cls && CLS && selHs) {
+      // 학급 명단 입장: 이름 잡기 + 입장을 한 번에 (규칙: 그 이름을 다른 기기가 잡지 않았을 때만)
+      var up = {}; up['claim/' + selHs] = uid; up['roster/' + uid] = { n: name, j: mine ? mine.j : FB.ts(), g: myG, hs: selHs };
+      try { await FB.update('rooms/' + c, up); } catch (e2) { await loadCls(); $('joinErr').textContent = '그 이름은 이미 다른 기기가 골랐어요. 선생님께 말씀드려 주세요.'; return; }
+    } else if (cls) { CLS = null; await loadCls(); $('joinErr').textContent = '선생님이 학급 명단 입장을 켰어요. 내 이름을 눌러 주세요.'; return; }
+    else {
+      while (taken(name)) name = n + '(' + (k++) + ')';
+      if (!mine || mine.n !== name || mine.g !== myG) await FB.set('rooms/' + c + '/roster/' + uid, { n: name, j: mine ? mine.j : FB.ts(), g: myG });
+    }
     code = c; joined = true;
-    store('gb_name', n); store('gb_lastroom', c);
+    if (!CLS) store('gb_name', n); store('gb_lastroom', c);
     $('tRoom').textContent = meta.name; $('tMe').textContent = name;
     $('scrJoin').classList.add('hidden'); $('scrGame').classList.remove('hidden');
     $('joinErr').textContent = '';
@@ -79,6 +131,7 @@ function onData() {
     if (R.kicked && R.kicked[uid]) { stopAll(); showMsg('방에서 나왔어요', '선생님이 내보냈어요. 다시 들어오려면 선생님께 말씀드려 주세요.'); return; }
     return;   // 방금 입장해서 아직 반영 전
   }
+  if (R.cls && !roster[uid].hs && (!R.live || R.live.status === 'lobby')) { lastKey = 'link'; renderLinkPick(); return; }
   V = makeV();
   render();
 }

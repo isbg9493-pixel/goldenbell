@@ -178,7 +178,7 @@ function makeV() {
   var players = {};
   Object.keys(roster).forEach(function (u) {
     var s = stats[u] || {};
-    players[u] = { n: roster[u].n, g: roster[u].g === 'f' ? 'f' : 'm', j: roster[u].j || 0, alive: s.alive !== false, out: s.out || 0, ok: s.ok || 0, sc: s.sc || 0, pl: s.pl || 0, t: s.t || '' };
+    players[u] = { n: roster[u].n, g: roster[u].g === 'f' ? 'f' : 'm', j: roster[u].j || 0, hs: roster[u].hs || '', alive: s.alive !== false, out: s.out || 0, ok: s.ok || 0, sc: s.sc || 0, pl: s.pl || 0, t: s.t || '' };
   });
   var teamsObj = L.teams || {};
   var teams = Object.keys(teamsObj).map(function (id) { var t = teamsObj[id]; return { id: id, name: t.name, color: t.color, leader: t.leader || '', named: !!t.named, o: t.o || 0 }; })
@@ -313,6 +313,8 @@ var OPS = {
   },
   hostKick: async function (pid) {
     var up = {}; up['roster/' + pid] = null; up['stats/' + pid] = null; up['pick/' + pid] = null; up['kicked/' + pid] = true;
+    // 학급 명단 입장: 내보낸 학생이 잡고 있던 이름을 풀어 준다(다른 기기로 다시 고를 수 있게)
+    var hs = V.players[pid] && V.players[pid].hs; if (hs && R.claim && R.claim[hs] === pid) up['claim/' + hs] = null;
     V.teams.forEach(function (t) { if (t.leader === pid) up['live/teams/' + t.id + '/leader'] = ''; });
     await FB.update(rp(), up);
   },
@@ -485,7 +487,7 @@ var OPS = {
     // 결과 기록
     var rows = {}, teams = L.teams || {};
     plist().forEach(function (p) {
-      rows[p.pid] = { n: p.n, ok: p.ok || 0, sc: p.sc || 0, alive: !!p.alive, out: p.out || 0, team: L.teamMode && teams[p.t] ? teams[p.t].name : '' };
+      rows[p.pid] = { n: p.n, ok: p.ok || 0, sc: p.sc || 0, alive: !!p.alive, out: p.out || 0, team: L.teamMode && teams[p.t] ? teams[p.t].name : '', hs: p.hs || '' };
     });
     await FB.set('results/' + code + '/' + (L.gameNo || 1), { date: today(), at: FB.ts(), mode: (L.cfg || {}).mode || 'survival', teamMode: !!L.teamMode,
       total: L.played || 0, rows: rows, standings: standings });
@@ -672,7 +674,7 @@ function renderLobby() {
     '<div class="bigcode pop">' + V.code + '</div>' +
     '<div class="row" style="justify-content:center;gap:20px"><div class="qr" id="qr"></div><div style="text-align:left;max-width:300px"><div class="muted">아이패드로 QR을 찍거나<br>아래 주소로 들어와요</div><div style="word-break:break-all;font-size:13px;margin-top:6px">' + esc(url) + '</div></div></div>' +
     '<h3 style="margin-top:14px">참가자 <span id="joinCount" style="color:var(--gold)">' + players().length + '</span>명</h3>' +
-    '<div id="teamPanel"></div>' +
+    '<div id="teamPanel"></div><div id="mklPanel"></div>' +
     '<div class="actions" style="justify-content:center"><button class="btn gold" id="startBtn" style="font-size:26px;padding:18px 40px" onclick="startGame()">🔔 골든벨 시작</button></div>' +
     '</div>' +
     '</div>';
@@ -776,6 +778,7 @@ async function resetHistory() {
 function teamOpts() { var o = store('gb_team_' + code) || {}; return { count: o.count || 4, pl: o.pl || 9 }; }
 function saveTeamOpts() { var o = teamOpts(); if ($('teamCnt')) o.count = +$('teamCnt').value; if ($('plCnt')) o.pl = +$('plCnt').value || 9; store('gb_team_' + code, o); }
 function renderTeamPanel() {
+  renderMklPanel();
   var box = $('teamPanel'); if (!box) return;
   var keepPl = $('plCnt') ? $('plCnt').value : null;
   var o = teamOpts(), tm = V.teamMode;
@@ -1056,7 +1059,7 @@ function renderFinal() {
     '<table class="rank" style="margin-top:16px">' + ranked.slice(0, 15).map(function (p, i) {
       return '<tr><td>' + (i + 1) + '</td><td>' + esc(p.n) + '</td><td>맞힘 ' + (p.ok || 0) + ' / ' + played + '</td><td>' + (survival ? (p.alive ? '🔔 생존' : (p.out > 0 ? p.out + '번에서 탈락' : '관전')) : (p.sc || 0) + '점') + '</td></tr>';
     }).join('') + '</table>' +
-    '<div class="actions" style="justify-content:center"><button class="btn" onclick="toRooms()">방 목록</button><button class="btn gold" onclick="act(\'hostNewGame\')">🔁 이 방에서 새 게임</button></div>' +
+    '<div class="actions" style="justify-content:center"><button class="btn" onclick="toRooms()">방 목록</button>' + mklFinalBtn() + '<button class="btn gold" onclick="act(\'hostNewGame\')">🔁 이 방에서 새 게임</button></div>' +
     '<p class="muted" style="font-size:14px">결과는 방 목록의 📊 결과 기록에 저장됐어요. 이번에 낸 문제는 이 방에서 다시 나오지 않아요.</p></div>';
   SFX.fanfare();
   if (!survival || winners.length) { setTimeout(function () { SFX.bell(3); }, 1500); FX.confetti(260); FX.fireworks(7); }
@@ -1073,7 +1076,7 @@ function renderTeamFinal() {
     (stageOn() ? cheerHtml(ms, function () { return '우승!'; }) : '<div class="winners">' + ms.map(function (p) { return '<span class="pop" style="background:' + (teamById(p.t) || win).color + '">' + esc(p.n) + '</span>'; }).join('') + '</div>') +
     '<div class="card" style="width:min(900px,94vw);margin-top:10px"><h3>팀 순위</h3>' + teamBarsHtml(st, true) + '</div>' +
     '<div class="muted">팀별 최고 득점: ' + mvps.map(function (x) { return '<b style="color:' + x.t.color + '">' + esc(x.t.name) + '</b> ' + esc(x.m.n) + '(' + (x.m.sc || 0) + '점)'; }).join(' · ') + '</div>' +
-    '<div class="actions" style="justify-content:center"><button class="btn" onclick="toRooms()">방 목록</button><button class="btn gold" onclick="act(\'hostNewGame\')">🔁 같은 팀으로 새 게임</button></div>' +
+    '<div class="actions" style="justify-content:center"><button class="btn" onclick="toRooms()">방 목록</button>' + mklFinalBtn() + '<button class="btn gold" onclick="act(\'hostNewGame\')">🔁 같은 팀으로 새 게임</button></div>' +
     '<p class="muted" style="font-size:14px">결과는 방 목록의 📊 결과 기록에 팀 이름과 함께 저장됐어요.</p></div>';
   growBars($('stage'));
   SFX.fanfare(); setTimeout(function () { SFX.bell(3); }, 1500); FX.confetti(260); FX.fireworks(7);

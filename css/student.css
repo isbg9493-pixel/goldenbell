@@ -60,3 +60,10 @@
 .gbtn .av{width:100%;height:auto;display:block}
 .meav{width:min(190px,46vw);margin:0 auto}
 .meav .av{width:100%;height:auto;display:block}
+/* 💰 학급 명단 입장: 이름 단추 */
+.clspick{width:min(560px,94vw)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:42vh;overflow-y:auto;margin:8px 0;width:min(560px,94vw)}
+.cbtn{min-height:56px;padding:6px 8px;border-radius:14px;border:3px solid var(--line);background:rgba(255,255,255,.08);color:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.cbtn small{display:block;font-size:12px;opacity:.6}
+.cbtn.on{border-color:var(--gold);background:rgba(255,213,74,.2)}
+.cbtn[disabled]{opacity:.3;cursor:default}

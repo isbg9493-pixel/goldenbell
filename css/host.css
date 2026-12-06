@@ -185,3 +185,12 @@ details.sgrp:first-child>summary{margin-top:0}
 .lobbypeople .actor{cursor:pointer}
 .lobbypeople .actor:hover{transform:translateY(-4px)}
 .revealstage{margin:4px 0 10px}
+/* 💰 MKL (학급 명단 입장·보상) */
+.mklbox{margin-top:10px;padding:10px 12px;border:2px dashed var(--line);border-radius:14px;text-align:left}
+.mklbox.on{border-style:solid;border-color:var(--gold)}
+.mklmodal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.mklcard{background:var(--bg2,#1b1f3b);border:3px solid var(--gold);border-radius:20px;padding:18px 20px;width:min(760px,96vw);max-height:90vh;display:flex;flex-direction:column}
+.mkltable{overflow-y:auto;flex:1}
+.mkltable table{width:100%;border-collapse:collapse}
+.mkltable td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.mkltable input{width:64px;font-size:18px;padding:4px;border-radius:8px;text-align:center}

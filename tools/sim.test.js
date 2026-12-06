@@ -181,6 +181,30 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
   }
   await H.act('hostNext'); await sleep(100);
   console.log('  math final B ok:', getAt('rooms/' + code + '/stats/UB/ok'));
+  // 💰 학급 명단 입장 + MKL 주기 (체크보드 쪽은 가짜 hub)
+  await H.act('hostNewGame'); await sleep(80);
+  await H.FB.update('rooms/' + code, { cls: { s01: { no: 1, n: '가나' }, s02: { no: 2, n: '다라' }, s03: { no: 3, n: '마바' }, s04: { no: 4, n: '사아' } } }); await sleep(120);
+  console.log('  mkl panel:', txt(H, 'mklPanel').slice(0, 40));
+  console.log('  B sees link pick:', !!S[1].document.querySelector('.cgrid'));
+  await S[1].linkHs('s02'); await sleep(60); await S[2].linkHs('s03'); await sleep(60);
+  console.log('  roster hs', Object.values(getAt('rooms/' + code + '/roster')).map(r => r.hs || '-').join(','), '| claim', JSON.stringify(getAt('rooms/' + code + '/claim')));
+  const D = page('index.html', 'UD', 'stuD', '?r=' + code); await sleep(150);
+  console.log('  new student name input hidden:', D.document.getElementById('name').classList.contains('hidden'), '| s02 disabled:', !![...D.document.querySelectorAll('#clsPick .cbtn')].find(b => b.textContent.includes('다라') && b.disabled));
+  await D.join(); console.log('  join w/o pick ->', txt(D, 'joinErr'));
+  D.pickHs('s04'); D.pickG('f'); await D.join(); await sleep(100);
+  console.log('  D roster', JSON.stringify(getAt('rooms/' + code + '/roster/UD')), '| claim s04', getAt('rooms/' + code + '/claim/s04'));
+  H.document.getElementById('cnt하').value = 1; H.document.getElementById('cnt중').value = 0; H.document.getElementById('cnt상').value = 0; H.document.getElementById('mode').value = 'score'; H.document.getElementById('fillUsed').checked = true; H.saveCfg();
+  await H.startGame(); await sleep(80); console.log('  mkl game status', getAt('rooms/' + code + '/live/status'), txt(H, 'toast'));
+  await H.act('hostNext'); await sleep(50); setAt('rooms/' + code + '/live/startAt', Date.now() - 10); fire(); await sleep(40);
+  { const lv = getAt('rooms/' + code + '/live'), q = H.Bank.get(lv.qids[lv.idx]); const right = q.type === '객관식' ? String(q.a) : q.a; await S[2].send(right); await D.send(right); await S[1].send('틀린답'); }
+  await sleep(40); await H.act('hostReveal'); await sleep(60); await H.act('hostNext'); await sleep(120);
+  const plan = H.mklPlan(); console.log('  mkl plan:', plan.map(r => r.n + ':' + r.amt + '(' + r.why + ')').join(' | '));
+  const calls = []; H.MKL.hub = { teacherEarn: async (sid, app, amt, why, ref) => { calls.push([sid, app, amt, ref]); return { got: amt, reason: 'ok' }; } }; H.MKL.teacher = true;
+  await H.mklOpen(); console.log('  modal rows:', H.document.querySelectorAll('#mklModal input').length);
+  await H.mklSend(); await sleep(60);
+  console.log('  mkl sent:', JSON.stringify(calls), '| mklSent', JSON.stringify(getAt('rooms/' + code + '/mklSent')), '| btn', txt(H, 'mklSend'));
+  await H.act('hostNewGame'); await sleep(60); await H.act('hostKick', 'UD'); await sleep(60);
+  console.log('  kick frees claim s04:', getAt('rooms/' + code + '/claim/s04'));
   // 방 삭제 → 학생 화면
   await H.deleteRoom(code); await sleep(120);
   console.log('room deleted, B:', txt(S[1], 'main').slice(0, 12));
