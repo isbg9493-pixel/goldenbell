@@ -11,6 +11,7 @@
 | `index.html` + `js/student.js` + `css/student.css` | 학생 화면 (QR → `?r=방코드`) |
 | `host.html` + `js/host.js` + `css/host.css` | 진행(교사) 화면. 교사 비밀번호로 입장 |
 | `setup.html` + `js/setup.js` + `css/setup.css` | 다른 학교 선생님용 Firebase 연결 안내 |
+| `practice.html` + `js/practice.js` + `css/practice.css` | 🔔 **혼자 연습** (방·Firebase 없음): 기본 문제은행으로 골든벨(틀리면 끝)·연습(끝까지) 모드, 범위(소단원)·문제 수·20초 제한, 틀린 문제 다시 풀기, 최고 기록은 이 기기에만(`gb_pr_best`). MKL 없음. 체크보드 학생 화면 '바로가기'에서 들어온다. 선생님이 올린 문제(bank/custom)는 교사만 읽혀서 안 나온다 |
 | `js/fb.js` | Firebase 연결(모듈). 다른 파일은 SDK 대신 `window.FB`만 쓴다 |
 | `js/fx.js` | 공통: 종 그림, 효과음(SFX), 꽃가루(FX), esc/store/toast/arr, 팀 순위 계산 |
 | `js/avatar.js` | 참가자 캐릭터 SVG (골든벨 모자·교복·보드판). 남/여, 자세 show·cheer·out, 표정, 보드판 글씨, 팀 모자 색 |
