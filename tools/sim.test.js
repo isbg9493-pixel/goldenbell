@@ -37,6 +37,13 @@ function page(file, uid, who, search) {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
+// 화면 사진용: DUMP=폴더 를 주면 그 순간의 화면을 HTML 로 남긴다 (스크립트 없이 CSS 만으로 다시 그려 봄 → 크롬으로 찍기)
+const dump = (w, name) => {
+  if (!process.env.DUMP) return;
+  fs.mkdirSync(process.env.DUMP, { recursive: true });
+  const h = '<!doctype html>' + w.document.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g, '').replace(/href="css\//g, 'href="' + path.join(ROOT, 'css') + '/');
+  fs.writeFileSync(path.join(process.env.DUMP, name + '.html'), h);
+};
 (async () => {
   // 비밀번호 가짜: 규칙 없음 → isHostNow 항상 true
   const H = page('host.html', 'HOST', 'host');
@@ -50,6 +57,7 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
   await sleep(150);
   console.log('roster', Object.values(getAt('rooms/' + code + '/roster')).map(x => x.n), 'stats', Object.keys(getAt('rooms/' + code + '/stats') || {}).length);
   console.log('host chips:', txt(H, 'chips'));
+  dump(H, 'h-lobby'); dump(S[0], 's-lobby');
   // 개인전 탈락제 3문제
   H.document.getElementById('cnt하').value = 2; H.document.getElementById('cnt중').value = 1; H.document.getElementById('cnt상').value = 0; H.saveCfg();
   await H.startGame(); await sleep(100);
@@ -64,6 +72,7 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
     await S[0].send(right); await S[1].send(k === 1 ? right.replace(/ /g, '') + ' ' : wrong); // B: 1번은 틀림
     if (q.type === '단답') await S[2].send(right + '요'); else await S[2].send(right);
     await sleep(60);
+    if (k === 0) { dump(H, 'h-question'); dump(S[0], 's-question'); }
     console.log(' Q' + (k + 1), q.type, q.diff, 'ans=', right, '| host sub:', txt(H, 'subCount'), '| A state:', txt(S[0], 'state').slice(0, 12));
     if (k === 0) {   // 🙌 모두 냈으면 마감 전이라도 저절로 정답 공개
       if (!/모두 냈어요/.test(txt(H, 'subCount'))) errors.push('모두 냈는데 자동 공개 안내가 없음');
@@ -72,11 +81,13 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
       console.log('   all-in auto reveal ->', getAt('rooms/' + code + '/live/status'));
     } else { await H.act('hostReveal'); await sleep(80); }
     const rv = getAt('rooms/' + code + '/live/rv');
+    if (k === 0) dump(H, 'h-reveal');
     console.log('   reveal correct', rv.correct, 'wrong', rv.wrong, 'outNow', rv.outNow || [], 'saved', rv.allWrongSaved, '| C:', txt(S[2], 'main').slice(0, 20));
     if (q.type === '단답') { const g = Object.values(rv.groups || {}).findIndex(g => !g.ok && g.key !== '(미제출)' && g.text.endsWith('요')); if (g >= 0) { await H.acceptAns(g); await sleep(60); console.log('   accepted ->', getAt('rooms/' + code + '/live/rv').correct, 'alts saved', getAt('bank/alts')); } }
     if (k === 0) { await H.act('hostRevive'); await sleep(60); console.log('   revive alive=', Object.values(getAt('rooms/' + code + '/stats')).map(s => s.alive)); }
   }
   await H.act('hostNext'); await sleep(120);
+  dump(H, 'h-final');
   console.log('final status', getAt('rooms/' + code + '/live/status'), '| host:', txt(H, 'stage').slice(0, 60), '| B:', txt(S[1], 'main').slice(0, 30));
   console.log('results', JSON.stringify(getAt('results/' + code)).slice(0, 200));
   console.log('used', Object.keys(getAt('used/' + code)).length, 'meta', JSON.stringify(getAt('roomMeta/' + code)));
@@ -163,6 +174,7 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
   const over = H.Bank.get('1-1-001'); console.log('  override 1-1-001 ->', over.q, over.a, over.over);
   // 목록: 기본 문제 숨기기, 고친 문제 원래대로, 과목 지우기
   H.bankTab('list'); await sleep(20);
+  dump(H, 'h-banklist');
   console.log('  list rows:', H.document.querySelectorAll('#blBody tr').length, '| count:', txt(H, 'blCount'));
   await H.blToggle('1-1-002'); await sleep(60); console.log('  hide built-in 1-1-002 use=', H.Bank.get('1-1-002').use);
   await H.blDelete('1-1-001'); await sleep(60); console.log('  restore 1-1-001 ->', H.Bank.get('1-1-001').q.slice(0, 15), H.Bank.get('1-1-001').src);
@@ -205,7 +217,7 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
   await sleep(40); await H.act('hostReveal'); await sleep(60); await H.act('hostNext'); await sleep(120);
   const plan = H.mklPlan(); console.log('  mkl plan:', plan.map(r => r.n + ':' + r.amt + '(' + r.why + ')').join(' | '));
   const calls = []; H.MKL.hub = { teacherEarn: async (sid, app, amt, why, ref) => { calls.push([sid, app, amt, ref]); return { got: amt, reason: 'ok' }; } }; H.MKL.teacher = true;
-  await H.mklOpen(); console.log('  modal rows:', H.document.querySelectorAll('#mklModal input').length);
+  await H.mklOpen(); dump(H, 'h-mkl'); console.log('  modal rows:', H.document.querySelectorAll('#mklModal input').length);
   await H.mklSend(); await sleep(60);
   console.log('  mkl sent:', JSON.stringify(calls), '| mklSent', JSON.stringify(getAt('rooms/' + code + '/mklSent')), '| btn', txt(H, 'mklSend'));
   await H.act('hostNewGame'); await sleep(60); await H.act('hostKick', 'UD'); await sleep(60);

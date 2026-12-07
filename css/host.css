@@ -194,3 +194,91 @@ details.sgrp:first-child>summary{margin-top:0}
 .mkltable table{width:100%;border-collapse:collapse}
 .mkltable td{padding:6px 8px;border-bottom:1px solid var(--line)}
 .mkltable input{width:64px;font-size:18px;padding:4px;border-radius:8px;text-align:center}
+
+/* ===== 📱 휴대폰으로 진행할 때 (560px 이하) — 아이패드·PC·TV 화면은 위 그대로 ===== */
+@media (max-width:560px){
+  .wrap{padding:12px 12px 0}
+  .top{padding:8px 12px;gap:6px 8px}
+  .top .nm{font-size:16px}
+  .top .code{font-size:16px;letter-spacing:2px}
+  .top .btn{padding:6px 10px;font-size:13px}
+  .card{padding:14px;border-radius:16px}
+  .grid2{gap:12px}
+  h3{font-size:17px;margin-bottom:8px}
+  .title{font-size:40px}
+  .subtitle{font-size:16px}
+  .bigcode{font-size:56px;letter-spacing:6px}
+  /* 출제 범위: 단원 이름을 넓게, '남은 문제'는 아랫줄 */
+  .scope{max-height:56vh;padding-right:0}
+  .grphead{font-size:16px;padding:8px 10px}
+  .subhead{margin:8px 0 2px 2px;font-size:14px}
+  .les{flex-wrap:wrap;gap:4px 8px;font-size:15px;margin-left:2px;padding:6px 6px}
+  .les small{flex-basis:100%;margin-left:28px;font-size:12px}
+  .cnt{padding:6px 10px}
+  .cnt input{width:56px}
+  .opt{font-size:14px}
+  .chip{font-size:14px;padding:6px 11px}
+  /* 문제 화면: 문제 글은 읽기 좋은 크기, 타이머는 옆에 작게 */
+  .qhead{font-size:14px;gap:6px 10px}
+  .qhead .no{font-size:22px}
+  .qbox{grid-template-columns:1fr 84px;gap:12px;margin-top:10px;align-items:start}
+  .qtext{font-size:21px;line-height:1.45}
+  .timer{width:84px;height:84px}
+  .timer svg{width:84px;height:84px}
+  .timer .num{font-size:32px}
+  .choices{grid-template-columns:1fr;gap:8px;margin-top:12px}
+  .choice{font-size:17px;padding:10px 14px;border-radius:14px}
+  .ox{gap:18px;margin-top:14px;justify-content:center}
+  .ox div{width:86px;height:86px;font-size:58px;border-width:4px}
+  .hint{font-size:16px;margin-top:12px}
+  .bar{gap:10px;margin-top:12px}
+  .stat{font-size:16px}
+  .stat em{font-size:21px}
+  .qimg{max-height:28vh}
+  /* 정답 공개 */
+  .anscard{padding:12px 16px;border-radius:18px}
+  .anscard .lbl{font-size:15px}
+  .anscard .ans{font-size:28px}
+  .anscard .alts{font-size:14px}
+  .exp{font-size:16px;padding:12px 14px}
+  .groups{max-height:none}
+  .grp{font-size:15px;padding:8px 10px;flex-wrap:wrap}
+  .banner{font-size:20px}
+  .stage{gap:2px 4px;margin-top:10px}
+  .lobbypeople{max-height:none}
+  /* 다음·정답 공개 단추는 엄지가 닿는 아래쪽에 붙여 둔다 */
+  .actions{position:sticky;bottom:0;z-index:40;margin:14px -12px 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(8,14,40,.94);backdrop-filter:blur(6px);border-top:1px solid var(--line);justify-content:stretch;gap:8px}
+  .actions .btn{flex:1 1 0;font-size:16px;padding:12px 8px;white-space:nowrap}
+  /* 결과·팀 */
+  .rank{font-size:16px}
+  .rank td{padding:6px 8px}
+  .winners span{font-size:22px;padding:6px 14px}
+  .tcards{grid-template-columns:1fr;gap:10px}
+  .tcard{padding:14px}
+  .tcard .nm{font-size:22px}
+  .tbar2{grid-template-columns:22px 84px 1fr 56px;font-size:14px;gap:6px}
+  .tgrid{grid-template-columns:1fr 1fr}
+  .seg{display:flex;width:100%}
+  .seg button{flex:1;padding:8px 6px;font-size:14px}
+  .roomlist{grid-template-columns:1fr;width:100%}
+  .room b{font-size:19px}
+  .overlay .t{font-size:46px}
+  /* 창은 아래에서 올라오게, 표는 옆으로 밀어서 */
+  .modal{padding:0;align-items:flex-end}
+  .modal .card,.modal .card.bankcard{width:100%;max-height:92vh;border-radius:20px 20px 0 0;padding:16px}
+  .bankhead{gap:8px}
+  .bankhead h3{flex:1}
+  .bankhead .seg{order:3;flex:1 1 100%;min-width:0}
+  .bankhead .seg button{white-space:nowrap;font-size:13px;padding:8px 4px}
+  #bankModal label.muted{display:block!important;line-height:1.5}
+  .steps3{padding-left:18px}
+  .steps3 li>b{min-width:0;display:block}
+  .impprev,#blWrap,.restblwrap{overflow-x:auto}
+  .restbl.imptbl,.restbl.bltbl{width:640px;max-width:none}
+  .restbl{font-size:13px}
+  .mklmodal{padding:0;align-items:flex-end}
+  .mklcard{width:100%;border-radius:20px 20px 0 0;padding:14px;max-height:92vh}
+  .mkltable td{padding:5px 4px;font-size:14px}
+  .mkltable input{width:52px;font-size:16px}
+}

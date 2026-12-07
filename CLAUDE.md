@@ -9,7 +9,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `index.html` + `js/student.js` + `css/student.css` | 학생 화면 (QR → `?r=방코드`) |
-| `host.html` + `js/host.js` + `css/host.css` | 진행(교사) 화면. 교사 비밀번호로 입장 |
+| `host.html` + `js/host.js` + `css/host.css` | 진행(교사) 화면. 교사 비밀번호로 입장. 📱 휴대폰 진행(2026-12-07): `host.css` 끝 `@media (max-width:560px)` — 문제 글·타이머 작게 나란히, 보기 한 줄씩, 단원 이름 넓게, 진행 단추는 아래에 붙음, 창은 아래에서, 표는 옆으로 밀기, 캐릭터는 `actorSize()`가 작게. 화면 점검: `DUMP=/tmp/gb node tools/sim.test.js` → HTML 을 크롬 390px 로 찍기 |
 | `setup.html` + `js/setup.js` + `css/setup.css` | 다른 학교 선생님용 Firebase 연결 안내 |
 | `practice.html` + `js/practice.js` + `css/practice.css` | 🔔 **혼자 연습** (방·Firebase 없음): 기본 문제은행으로 골든벨(틀리면 끝)·연습(끝까지) 모드, 범위(소단원)·문제 수·20초 제한, 틀린 문제 다시 풀기, 최고 기록은 이 기기에만(`gb_pr_best`). MKL 없음. 체크보드 학생 화면 '바로가기'에서 들어온다. **선생님이 올린 다른 과목 문제도 나온다**: 진행 화면이 로그인·문제 저장 때마다 `practice/{custom, alts}` 사본을 자동으로 맞춤(📚 문제은행 창 '혼자 연습에 내 문제도 열기', 끄면 `bank/practiceOff`=true·사본 삭제). 연결이 안 되면 기본 문제만. 열어 둔 문제는 정답도 학생 기기로 간다 |
 | `js/fb.js` | Firebase 연결(모듈). 다른 파일은 SDK 대신 `window.FB`만 쓴다 |

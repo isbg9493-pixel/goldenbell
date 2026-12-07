@@ -572,7 +572,12 @@ function chipsHtml(mode) {
 /* ── 무대: 참가자를 캐릭터로 (js/avatar.js) ── 버튼으로 예전 이름표(chips)와 바꿀 수 있다 */
 function stageOn() { return store('gb_stage') !== false; }
 function toggleStage() { store('gb_stage', !stageOn()); $('stageBtn').textContent = stageOn() ? '🏷 이름표로' : '🧑‍🎓 캐릭터로'; render(true); }
-function actorSize(n) { return n <= 8 ? 160 : n <= 14 ? 132 : n <= 20 ? 118 : n <= 30 ? 104 : 86; }
+function actorSize(n) {
+  var w = n <= 8 ? 160 : n <= 14 ? 132 : n <= 20 ? 118 : n <= 30 ? 104 : 86;
+  // 📱 휴대폰으로 진행할 때는 한 줄에 3~4명씩 보이게 작게
+  if (typeof window !== 'undefined' && window.innerWidth <= 560) w = Math.min(w, n <= 6 ? 104 : n <= 15 ? 88 : 74);
+  return w;
+}
 /** mode: lobby | q(문제 중) | r(정답 공개) — 한 명씩 자세·표정·보드판 정하기 */
 function actorOf(p, mode, anim, i) {
   var tm = V.teamMode && teamById(p.t), cap = tm ? tm.color : null;
@@ -931,7 +936,7 @@ function renderQuestion() {
   $('stage').innerHTML =
     '<div class="fadein">' + qHeadHtml(qp) +
     '<div class="qbox"><div><div class="qtext">' + esc(qp.q) + '</div>' + imgHtml(qp) + bodyHtml(qp) + '</div>' +
-    '<div class="timer" id="timer"><svg width="220" height="220"><circle cx="110" cy="110" r="96" stroke="rgba(255,255,255,.12)" stroke-width="16" fill="none"/>' +
+    '<div class="timer" id="timer"><svg width="220" height="220" viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" stroke="rgba(255,255,255,.12)" stroke-width="16" fill="none"/>' +
     '<circle id="ring" cx="110" cy="110" r="96" stroke="var(--gold)" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="603" stroke-dashoffset="0"/></svg><div class="num" id="tnum">' + qp.sec + '</div></div></div>' +
     '<div class="bar"><span class="stat" id="subCount"></span></div><div id="people">' + peopleHtml('q', false) + '</div>' +
     '<div class="actions"><button class="btn" onclick="endGame()">게임 끝내기</button><button class="btn gold" onclick="reveal()">정답 공개 ▶</button></div>' +
