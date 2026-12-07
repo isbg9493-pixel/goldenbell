@@ -43,6 +43,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gold)}
 .countdown b{font-size:min(38vw,320px);color:var(--gold);text-shadow:0 0 50px rgba(255,200,60,.8);animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
 .phasebadge{background:#b388ff;color:#1a0b3a;padding:3px 10px;border-radius:99px;font-weight:900;font-size:14px}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#000c;padding:14px 22px;border-radius:14px;font-size:17px;z-index:1000;max-width:90vw;white-space:pre-line}
+.toast:empty{display:none}  /* 글자 없는 알림 상자가 검은 타원으로 남지 않게 */
 /* 연결 끊김 띠 */
 .conn{position:fixed;left:0;right:0;top:0;z-index:2000;background:var(--bad);color:#fff;text-align:center;font-weight:800;padding:6px;font-size:15px;transform:translateY(-100%);transition:transform .3s}
 .conn.bad{transform:none}
