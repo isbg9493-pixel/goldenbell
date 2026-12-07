@@ -65,7 +65,12 @@ const txt = (w, id) => (w.document.getElementById(id) || {}).textContent || '';
     if (q.type === '단답') await S[2].send(right + '요'); else await S[2].send(right);
     await sleep(60);
     console.log(' Q' + (k + 1), q.type, q.diff, 'ans=', right, '| host sub:', txt(H, 'subCount'), '| A state:', txt(S[0], 'state').slice(0, 12));
-    await H.act('hostReveal'); await sleep(80);
+    if (k === 0) {   // 🙌 모두 냈으면 마감 전이라도 저절로 정답 공개
+      if (!/모두 냈어요/.test(txt(H, 'subCount'))) errors.push('모두 냈는데 자동 공개 안내가 없음');
+      await sleep(1700);
+      if (getAt('rooms/' + code + '/live/status') !== 'reveal') errors.push('모두 냈는데 자동 공개가 안 됨');
+      console.log('   all-in auto reveal ->', getAt('rooms/' + code + '/live/status'));
+    } else { await H.act('hostReveal'); await sleep(80); }
     const rv = getAt('rooms/' + code + '/live/rv');
     console.log('   reveal correct', rv.correct, 'wrong', rv.wrong, 'outNow', rv.outNow || [], 'saved', rv.allWrongSaved, '| C:', txt(S[2], 'main').slice(0, 20));
     if (q.type === '단답') { const g = Object.values(rv.groups || {}).findIndex(g => !g.ok && g.key !== '(미제출)' && g.text.endsWith('요')); if (g >= 0) { await H.acceptAns(g); await sleep(60); console.log('   accepted ->', getAt('rooms/' + code + '/live/rv').correct, 'alts saved', getAt('bank/alts')); } }

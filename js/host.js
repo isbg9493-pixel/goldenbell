@@ -330,7 +330,7 @@ var OPS = {
     if (!V.teams.length || V.teams.length !== o.teamCount) up['live/teams'] = makeTeams(o.teamCount);
     up['live/teamMode'] = true;
     resetStats(up, false);
-    Object.assign(up, liveStart('placement', gameNo, { mode: 'score', time: o.time, autoReveal: o.autoReveal, saveAll: false }, pk.ids));
+    Object.assign(up, liveStart('placement', gameNo, { mode: 'score', time: o.time, autoReveal: o.autoReveal, allIn: o.allIn !== false, saveAll: false }, pk.ids));
     await FB.update(rp(), up);
     await FB.update('roomMeta/' + code, { games: gameNo, last: today() });
     return { notes: pk.notes };
@@ -632,12 +632,19 @@ function updateLive() {
     var alive = survival ? aliveCount() : players().length;
     var n = V.submitted.filter(function (pid) { return V.players[pid] && (V.players[pid].alive || !survival); }).length;
     $('subCount').innerHTML = '제출 <em>' + n + '</em> / ' + alive + '명';
+    // 🙌 답을 낼 수 있는 학생이 모두 냈으면 마감을 기다리지 않고 정답 공개 (설정 '모두 답을 내면 바로 정답 공개', 기본 켬)
+    if (V.cfg.allIn !== false && alive > 0 && n >= alive && autoRevealFired !== V.idx && !revealing && sNow() >= V.startAt) {
+      autoRevealFired = V.idx;
+      $('subCount').innerHTML = '🙌 모두 냈어요! 정답을 공개해요';
+      var idx0 = V.idx;
+      setTimeout(function () { if (V && V.status === 'question' && V.idx === idx0) reveal(); }, 1200);
+    }
   }
   if (V.status === 'reveal') renderRevealDynamic();
 }
 
 /* ── 대기실(출제 설정) ── */
-function defaultCfg() { return { lessons: [], counts: { 하: 5, 중: 5, 상: 5 }, time: { 하: 20, 중: 30, 상: 40 }, mode: 'survival', order: 'diff', mix: 'even', fillUsed: false, saveAll: true, autoReveal: true }; }
+function defaultCfg() { return { lessons: [], counts: { 하: 5, 중: 5, 상: 5 }, time: { 하: 20, 중: 30, 상: 40 }, mode: 'survival', order: 'diff', mix: 'even', fillUsed: false, saveAll: true, autoReveal: true, allIn: true }; }
 function getCfg() { return Object.assign(defaultCfg(), store('gb_cfg_' + code) || {}); }
 
 function renderLobby() {
@@ -667,6 +674,7 @@ function renderLobby() {
     '<div class="row" style="flex-direction:column;align-items:flex-start;gap:6px">' +
     '<label class="opt"><input type="checkbox" id="saveAll" onchange="saveCfg()"' + (cfg.saveAll ? ' checked' : '') + '> 모두 틀리면 아무도 탈락하지 않기</label>' +
     '<label class="opt"><input type="checkbox" id="autoReveal" onchange="saveCfg()"' + (cfg.autoReveal ? ' checked' : '') + '> 시간이 끝나면 정답 자동 공개</label>' +
+    '<label class="opt"><input type="checkbox" id="allIn" onchange="saveCfg()"' + (cfg.allIn !== false ? ' checked' : '') + '> 모두 답을 내면 바로 정답 공개</label>' +
     '<label class="opt"><input type="checkbox" id="fillUsed" onchange="saveCfg()"' + (cfg.fillUsed ? ' checked' : '') + '> 새 문제가 모자라면 이미 낸 문제로 채우기</label>' +
     '</div>' +
     '</div>' +
@@ -757,7 +765,7 @@ function saveCfg() {
     counts: { 하: Math.max(0, num('cnt하', 0)), 중: Math.max(0, num('cnt중', 0)), 상: Math.max(0, num('cnt상', 0)) },
     time: { 하: num('tm하', 20), 중: num('tm중', 30), 상: num('tm상', 40) },
     mode: $('mode').value, order: $('order').value, mix: $('mix').value,
-    saveAll: $('saveAll').checked, autoReveal: $('autoReveal').checked, fillUsed: $('fillUsed').checked
+    saveAll: $('saveAll').checked, autoReveal: $('autoReveal').checked, allIn: $('allIn').checked, fillUsed: $('fillUsed').checked
   };
   if (scope) {
     var av = { 하: 0, 중: 0, 상: 0 }, sel = {}; cfg.lessons.forEach(function (k) { sel[k] = 1; });
@@ -845,7 +853,7 @@ async function startPlacement() {
   var n = V.teams.length || teamOpts().count;
   if (players().length < n) { toast('학생 수(' + players().length + '명)가 팀 수(' + n + '팀)보다 적어요. 팀 수를 줄여 주세요.'); return; }
   if (!confirm('배치고사 ' + teamOpts().pl + '문항을 보고 ' + n + '팀으로 자동 편성할까요?\n(지금 팀 배정은 새로 짜여요)')) return;
-  await act('hostStartPlacement', { lessons: cfg.lessons, count: teamOpts().pl, teamCount: n, time: cfg.time, autoReveal: cfg.autoReveal, mix: cfg.mix });
+  await act('hostStartPlacement', { lessons: cfg.lessons, count: teamOpts().pl, teamCount: n, time: cfg.time, autoReveal: cfg.autoReveal, allIn: cfg.allIn !== false, mix: cfg.mix });
 }
 
 /* ── 팀 발표 ── */

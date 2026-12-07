@@ -36,6 +36,7 @@ lobby ──시작──▶ ready ──첫 문제──▶ question ──정�
 팀전: lobby ─배치고사─▶ ready(phase=placement) ▶ question/reveal … ▶ teams(팀 발표·리더가 팀 이름) ─확정─▶ lobby(phase=main) ─시작─▶ …
 ```
 - `question`: `startAt`(3초 카운트다운 뒤) ~ `deadline`. 학생 답은 마감 1.5초 뒤까지 규칙이 받아 준다. 자동 공개는 마감 1.7초 뒤.
+- 🙌 **모두 내면 바로 공개**(`cfg.allIn`, 기본 켬, 대기실 체크): 답을 낼 수 있는 학생(탈락제면 생존자, 아니면 전원)이 모두 내면 '모두 냈어요!' 뒤 1.2초에 정답 공개(`reconcile`). 접속이 끊긴 학생이 있으면 마감 자동 공개로.
 - 원본의 서버 함수(hostNext, hostReveal …)는 `host.js`의 `OPS`가 그대로 이름을 이어받았다. **진행 기기가 계산하고 Firebase에 쓴다.**
 
 ## 3. Firebase 데이터 구조
