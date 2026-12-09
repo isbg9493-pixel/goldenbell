@@ -53,6 +53,7 @@ const dump = (w, name) => {
   const code = Object.keys(getAt('roomMeta'))[0];
   console.log('room', code, getAt('rooms/' + code + '/live').status);
   const S = ['A', 'B', 'C'].map((n, i) => { const w = page('index.html', 'U' + n, 'stu' + n, '?r=' + code); return w; });
+  await sleep(60); dump(S[0], 's-join');
   for (const [i, w] of S.entries()) { w.document.getElementById('name').value = (i + 1) + ' 학생' + 'ABC'[i]; await w.join(); if (i === 0) console.log('join without char ->', txt(w, 'joinErr')); w.pickG(i % 2 ? 'f' : 'm'); await w.join(); }
   await sleep(150);
   console.log('roster', Object.values(getAt('rooms/' + code + '/roster')).map(x => x.n), 'stats', Object.keys(getAt('rooms/' + code + '/stats') || {}).length);
@@ -72,7 +73,7 @@ const dump = (w, name) => {
     await S[0].send(right); await S[1].send(k === 1 ? right.replace(/ /g, '') + ' ' : wrong); // B: 1번은 틀림
     if (q.type === '단답') await S[2].send(right + '요'); else await S[2].send(right);
     await sleep(60);
-    if (k === 0) { dump(H, 'h-question'); dump(S[0], 's-question'); }
+    dump(S[0], 's-question' + k); if (k === 0) { dump(H, 'h-question'); dump(S[0], 's-question'); }
     console.log(' Q' + (k + 1), q.type, q.diff, 'ans=', right, '| host sub:', txt(H, 'subCount'), '| A state:', txt(S[0], 'state').slice(0, 12));
     if (k === 0) {   // 🙌 모두 냈으면 마감 전이라도 저절로 정답 공개
       if (!/모두 냈어요/.test(txt(H, 'subCount'))) errors.push('모두 냈는데 자동 공개 안내가 없음');
@@ -81,13 +82,13 @@ const dump = (w, name) => {
       console.log('   all-in auto reveal ->', getAt('rooms/' + code + '/live/status'));
     } else { await H.act('hostReveal'); await sleep(80); }
     const rv = getAt('rooms/' + code + '/live/rv');
-    if (k === 0) dump(H, 'h-reveal');
+    dump(S[1], 's-reveal' + k); if (k === 0) dump(H, 'h-reveal');
     console.log('   reveal correct', rv.correct, 'wrong', rv.wrong, 'outNow', rv.outNow || [], 'saved', rv.allWrongSaved, '| C:', txt(S[2], 'main').slice(0, 20));
     if (q.type === '단답') { const g = Object.values(rv.groups || {}).findIndex(g => !g.ok && g.key !== '(미제출)' && g.text.endsWith('요')); if (g >= 0) { await H.acceptAns(g); await sleep(60); console.log('   accepted ->', getAt('rooms/' + code + '/live/rv').correct, 'alts saved', getAt('bank/alts')); } }
     if (k === 0) { await H.act('hostRevive'); await sleep(60); console.log('   revive alive=', Object.values(getAt('rooms/' + code + '/stats')).map(s => s.alive)); }
   }
   await H.act('hostNext'); await sleep(120);
-  dump(H, 'h-final');
+  dump(H, 'h-final'); dump(S[0], 's-final'); dump(S[1], 's-final-out');
   console.log('final status', getAt('rooms/' + code + '/live/status'), '| host:', txt(H, 'stage').slice(0, 60), '| B:', txt(S[1], 'main').slice(0, 30));
   console.log('results', JSON.stringify(getAt('results/' + code)).slice(0, 200));
   console.log('used', Object.keys(getAt('used/' + code)).length, 'meta', JSON.stringify(getAt('roomMeta/' + code)));

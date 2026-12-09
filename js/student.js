@@ -318,7 +318,7 @@ function frame() {
   }
   if (cdShown !== 0) { cdShown = 0; $('cdown').classList.add('hidden'); if ($('txt')) $('txt').focus(); }
   var total = V.qp.sec * 1000, rem = Math.max(0, V.deadline - t), sec = Math.ceil(rem / 1000);
-  $('tfill').style.width = (100 * rem / total) + '%';
+  $('tfill').style.width = Math.max(0, Math.min(100, 100 * rem / total)) + '%';   // 기기 시계가 어긋나도 막대가 넘치지 않게
   $('tbar').classList.toggle('warn', sec <= 5);
   $('tsec').textContent = rem > 0 ? sec + '초' : '⏰ 시간 끝!';
   if (sec !== lastTick) { lastTick = sec; if (sec <= 3 && sec > 0) SFX.tick(); }
