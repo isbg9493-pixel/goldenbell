@@ -46,3 +46,42 @@
   .pr-res { gap: 10px; } .pr-res .av { width: 84px; } .pr-res .msg { font-size: 16px; }
   .pr-row .btn { flex: 1 1 auto; }
 }
+
+/* ───────── ⚔️ 1대1 대결 (2026-12-11) ───────── */
+.du-entry { border-color: rgba(255,213,74,.45); }
+.du-me { display: flex; gap: 14px; align-items: center; }
+.du-me .av { width: 96px; flex: none; }
+.du-rec { font-size: 20px; }
+.du-grade { display: inline-block; padding: 3px 12px; border-radius: 99px; background: linear-gradient(180deg, var(--gold), var(--gold2)); color: #2a1a00; font-family: Jua, sans-serif; font-size: 17px; }
+.du-small { padding: 4px 10px; font-size: 13px; margin-top: 6px; }
+.du-invite { border: 2px solid var(--gold); text-align: center; font-size: 19px; animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+.du-list { display: grid; gap: 8px; }
+.du-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 14px; background: rgba(0,0,0,.2); }
+.du-who { font-weight: 800; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-row .btn { flex: none; padding: 10px 14px; }
+.du-top { margin: 0; padding-left: 26px; font-size: 17px; }
+.du-top li { margin: 6px 0; } .du-top li > span:first-child { font-weight: 800; margin-right: 8px; }
+.du-top li.me { color: var(--gold); }
+.du-code { display: flex; gap: 10px; justify-content: center; margin: 14px 0; }
+.du-code span { width: 62px; height: 78px; border-radius: 14px; background: #0b1330; border: 2px solid var(--gold); color: var(--gold); font-family: Jua, sans-serif; font-size: 48px; display: flex; align-items: center; justify-content: center; }
+.du-score { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 16px; background: rgba(0,0,0,.3); font-weight: 800; font-size: 17px; }
+.du-score span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.du-score b { font-family: Jua, sans-serif; font-weight: 400; font-size: 26px; color: var(--gold); margin: 0 4px; }
+.du-score .vs { flex: none; font-family: Jua, sans-serif; color: var(--sub); font-size: 15px; }
+.du-opp { color: var(--sub); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-wait { color: var(--ok); font-weight: 800; margin: 12px 0 0; }
+.du-count { font-family: Jua, sans-serif; font-size: 120px; line-height: 1.1; color: var(--gold); }
+.pr-ch button.sel { border-color: var(--gold); background: rgba(255,213,74,.22); }
+.du-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+.du-side { padding: 8px 6px 10px; border-radius: 16px; background: rgba(0,0,0,.2); border: 2px solid transparent; }
+.du-side.ok { border-color: var(--ok); } .du-side.no { opacity: .85; }
+.du-side .av { width: min(130px, 34vw); display: block; margin: 0 auto; }
+.du-side .nm { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-side .pt { font-family: Jua, sans-serif; font-size: 24px; color: var(--gold); min-height: 30px; }
+.du-answer { margin-top: 12px; font-size: 18px; line-height: 1.5; text-align: center; } .du-answer b { color: var(--ok); }
+.du-marks { display: flex; gap: 4px; justify-content: center; margin-top: 6px; }
+.du-marks i { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.15); } .du-marks i.ok { background: var(--ok); } .du-marks i.no { background: var(--bad); }
+.du-end .du-vs { margin: 12px 0; }
+.du-gain { color: var(--ok); font-weight: 900; }
+.du-up { font-family: Jua, sans-serif; font-size: 24px; color: var(--gold); }
+@media (max-width: 560px) { .du-code span { width: 54px; height: 68px; font-size: 40px; } .du-count { font-size: 96px; } .du-score { font-size: 15px; } .du-score b { font-size: 22px; } .du-me .av { width: 76px; } }

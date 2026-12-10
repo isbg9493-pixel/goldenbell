@@ -24,6 +24,12 @@
   var DPT = { 하: 1, 중: 2, 상: 3 };
   var SET = store('gb_pr_set') || { mode: 'bell', n: 10, timer: true, subs: null, g: 'm' };
   var P = null;   // 지금 판
+  /* 📝 오답 공책 (2026-12-11): 틀린 문제 ID 를 이 기기에 모아 두었다가 '틀렸던 문제만 다시 풀기' — 예전엔 그 판이 끝나면 사라졌다.
+     다시 풀어서 맞히면 공책에서 빠진다. 최대 100개(오래된 것부터 빠짐) */
+  var NOTE = store('gb_pr_note') || [];
+  function noteList() { return NOTE.map(function (id) { return Bank.get(id); }).filter(function (q) { return q && q.use; }); }
+  function noteAdd(id) { NOTE = NOTE.filter(function (x) { return x !== id; }); NOTE.push(id); if (NOTE.length > 100) NOTE = NOTE.slice(-100); store('gb_pr_note', NOTE); }
+  function noteDel(id) { NOTE = NOTE.filter(function (x) { return x !== id; }); store('gb_pr_note', NOTE); }
 
   // 과목·분류 → 소단원 묶음
   function groups() {
@@ -54,6 +60,8 @@
       '<div style="text-align:center">' + bellSVG(110) + '</div><h1 class="pr-title">골든벨 혼자 연습</h1>' +
       (EXTRA ? '<p class="pr-best">📚 선생님이 연 문제 ' + EXTRA + '개도 함께 나와요</p>' : '') +
       '<p class="pr-best">🏆 내 최고 기록 — 골든벨 <b>' + b.bell + '</b>문제 연속 · 연습 <b>' + b.prac + '</b>점</p>' +
+      '<div class="pr-card du-entry"><h3>⚔️ 친구와 1대1 대결</h3><p class="muted" style="margin:0 0 10px">같은 문제 7개를 동시에 풀어 겨뤄요. 전적과 등급이 쌓여요!</p><button class="btn gold pr-go" id="duel">⚔️ 1대1 대결 하러 가기</button></div>' +
+      (noteList().length ? '<div class="pr-card"><h3>📝 오답 공책 <span class="muted" style="font-size:15px">' + noteList().length + '문제</span></h3><p class="muted" style="margin:0 0 10px">전에 틀렸던 문제만 모아서 다시 풀어요. 맞히면 공책에서 지워져요.</p><button class="btn pr-go" id="note">📝 틀렸던 문제 다시 풀기</button></div>' : '') +
       '<div class="pr-card"><h3>① 어떻게 할까요?</h3><div class="pr-opts">' +
         opt('mode', 'bell', '🔔 골든벨 (틀리면 끝)') + opt('mode', 'prac', '📚 연습 (끝까지)') + '</div></div>' +
       '<div class="pr-card"><h3>② 몇 문제?</h3><div class="pr-opts">' + opt('n', 10, '10문제') + opt('n', 20, '20문제') + opt('n', 30, '30문제') +
@@ -77,19 +85,21 @@
       };
     });
     $('go').onclick = start;
+    $('duel').onclick = function () { SFX.unlock(); Duel.home(); };
+    if ($('note')) $('note').onclick = function () { start(shuffle(noteList()).slice(0, 20), true); };
   }
   function save() { store('gb_pr_set', SET); }
 
   /* ---------- 한 판 ---------- */
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function start(list) {
+  function start(list, fromNote) {
     SFX.unlock();
     var pool = Array.isArray(list) ? list.slice() : ALL.filter(function (q) { return SET.subs[subKey(q)] !== false; });
     if (!pool.length) return toast('범위를 하나 이상 골라 주세요');
     pool = shuffle(pool).slice(0, Array.isArray(list) ? pool.length : SET.n);
     // 골든벨은 진짜 대회처럼 쉬운 문제부터
     if (SET.mode === 'bell' && !Array.isArray(list)) pool.sort(function (a, b) { return DPT[a.diff] - DPT[b.diff]; });
-    P = { qs: pool, i: 0, ok: 0, score: 0, miss: [], retry: Array.isArray(list) };
+    P = { qs: pool, i: 0, ok: 0, score: 0, miss: [], retry: Array.isArray(list), note: !!fromNote };
     ask();
   }
   function ask() {
@@ -131,7 +141,7 @@
       var right = q.type === 'OX' ? q.a.toUpperCase() : String(q.a).replace(/[^1-4]/g, '');
       $('app').querySelectorAll('[data-a]').forEach(function (b) { if (b.dataset.a === right) b.classList.add('right'); else if (b === btn) b.classList.add('wrong'); });
     }
-    if (ok) { P.ok++; P.score += DPT[q.diff] || 1; SFX.go(); } else { P.miss.push(q); SFX.beep(); }
+    if (ok) { P.ok++; P.score += DPT[q.diff] || 1; SFX.go(); if (P.retry) noteDel(q.id); } else { P.miss.push(q); SFX.beep(); noteAdd(q.id); }
     var bellOut = !ok && SET.mode === 'bell' && !P.retry;
     var board = AV.answerBoard(q.type, q.type === '객관식' && a ? MARKS[+a - 1] : String(a || '').slice(0, 8), ok ? 'ok' : 'no');
     $('res').innerHTML = '<div class="pr-res">' + AV.svg({ g: SET.g, pose: ok ? 'cheer' : bellOut ? 'out' : 'show', face: ok ? 'happy' : 'sad', board: board }) +
@@ -158,10 +168,12 @@
       (rec ? '<p>🏆 <b>내 최고 기록!</b></p>' : '') + '<p class="muted">혼자 연습은 기록만 남고 MKL은 쌓이지 않아요.</p></div>' +
       (P.miss.length ? '<div class="pr-card"><h3>📝 틀린 문제</h3><ol class="pr-miss">' + P.miss.map(function (q) { return '<li>' + esc(q.q) + '<br>정답 <span class="a">' + esc(Bank.answerText(q)) + '</span>' + (q.exp ? ' <span class="muted">— ' + esc(q.exp) + '</span>' : '') + '</li>'; }).join('') + '</ol></div>' : '') +
       '<div class="pr-row">' + (P.miss.length ? '<button class="btn gold" id="again">틀린 문제 다시 풀기</button>' : '') + '<button class="btn" id="new">새로 시작</button><button class="btn ghost" id="home">처음으로</button></div>';
-    if ($('again')) $('again').onclick = function () { start(P.miss); };
+    if ($('again')) $('again').onclick = function () { start(P.miss, P.note); };
     $('new').onclick = function () { start(); };
     $('home').onclick = home;
   }
 
+  /* ⚔️ 1대1 대결(duel.js)이 쓰는 문: 처음 화면으로 · 고른 범위의 문제 · 설정 */
+  window.PR = { home: home, pool: function () { return ALL.filter(function (q) { return !SET.subs || SET.subs[subKey(q)] !== false; }); }, set: SET };
   home();
 })();

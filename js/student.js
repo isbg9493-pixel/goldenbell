@@ -276,7 +276,7 @@ function renderQ() {
   else body = '<div class="ans"><input id="txt" autocomplete="off" autocapitalize="off" maxlength="40" placeholder="정답을 쓰세요" onkeydown="if(event.key===\'Enter\')sendTxt()"><button class="btn gold" onclick="sendTxt()">제출</button></div>';
   $('main').innerHTML =
     '<div class="fadein">' +
-    (V.mode === 'survival' && !me.alive ? '<div class="outban">' + (me.out === -1 ? '👀 게임 중간에 들어와서 관전 중이에요.' : '😢 탈락했어요.') + ' 연습으로 풀어 보세요! (결과에는 들어가지 않아요)</div>' : '') +
+    (V.mode === 'survival' && !me.alive ? '<div class="outban">' + (me.out === -1 ? '👀 게임 중간에 들어와서 관전 중이에요.' : '😢 탈락했어요.') + ' 연습으로 풀어 보세요! (결과에는 들어가지 않아요)' + (V.alive != null ? '<br>🔔 지금 살아남은 친구 <b>' + V.alive + '명</b>' + (V.count ? ' / ' + V.count + '명' : '') : '') + '</div>' : '') +
     '<div class="qhead">' + (V.phase === 'placement' ? '<span class="phasebadge">배치고사</span>' : '') + '<span class="no">문제 ' + qp.no + ' / ' + qp.total + '</span><span class="diff d' + qp.diff + '">' + qp.diff + '</span><span>' + esc(qp.type) + '</span></div>' +
     '<div class="qtext">' + esc(qp.q) + '</div>' +
     (qp.img ? '<img class="qimg" src="' + esc(qp.img) + '" alt="문제 그림" referrerpolicy="no-referrer">' : '') +
@@ -338,7 +338,7 @@ function renderReveal(prev) {
   if (m.ok) head = meAv + '<div class="rlabel" style="color:var(--ok)">⭕ 정답!</div>';
   else head = meAv + '<div class="rlabel shake" style="color:var(--bad)">❌ ' + (m.ans ? '아쉬워요' : '시간 안에 못 냈어요') + '</div>';
   if (V.mode === 'survival') {
-    if (!m.counted) sub = '<p class="muted">연습 문제였어요 (관전 중)</p>';
+    if (!m.counted) sub = '<p class="muted">연습 문제였어요 (관전 중)' + (V.alive != null ? ' · 🔔 살아남은 친구 ' + V.alive + '명' : '') + '</p>';
     else if (rv.allWrongSaved) sub = '<p style="color:var(--gold);font-weight:800;font-size:20px">모두 틀려서 이번엔 아무도 탈락하지 않아요!</p>';
     else if (!m.ok) sub = '<p style="color:var(--bad);font-weight:800;font-size:20px">탈락했어요. 패자부활을 기다려요!</p>';
     else sub = '<p style="color:var(--ok);font-weight:800;font-size:20px">살아남았어요! 생존 ' + V.alive + '명</p>';

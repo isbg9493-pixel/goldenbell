@@ -78,6 +78,34 @@
           }
         }
       }
+    },
+    "duel": {
+      "rec": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['n', 'w', 'l', 'd', 'p']) && newData.child('n').isString() && newData.child('n').val().length <= 12 && newData.child('w').isNumber() && newData.child('l').isNumber() && newData.child('d').isNumber() && newData.child('p').isNumber() && newData.child('w').val() >= 0 && newData.child('l').val() >= 0 && newData.child('d').val() >= 0 && newData.child('w').val() + newData.child('l').val() + newData.child('d').val() <= (data.exists() ? data.child('w').val() + data.child('l').val() + data.child('d').val() : 0) + 1 && newData.child('p').val() <= (data.exists() ? data.child('p').val() : 0) + 3"
+        }
+      },
+      "lobby": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.child('n').isString() && newData.child('n').val().length <= 12"
+        }
+      },
+      "invite": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && (auth.uid === $uid || !newData.exists() || newData.child('from').val() === auth.uid)"
+        }
+      },
+      "rooms": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!data.exists() || data.child('st').val() === 'done' || data.child('created').val() < now - 1800000 || data.child('host/uid').val() === auth.uid || data.child('guest/uid').val() === auth.uid || (data.child('st').val() === 'wait' && !data.child('guest').exists()))"
+        }
+      }
     }
   }
 }
