@@ -322,7 +322,12 @@ function frame() {
   $('tbar').classList.toggle('warn', sec <= 5);
   $('tsec').textContent = rem > 0 ? sec + '초' : '⏰ 시간 끝!';
   if (sec !== lastTick) { lastTick = sec; if (sec <= 3 && sec > 0) SFX.tick(); }
-  if (rem <= 0) document.querySelectorAll('[data-v],#txt,.ans button').forEach(function (b) { b.disabled = true; });
+  if (rem <= 0) {
+    // 시간이 끝난 순간, 써 놓고 [제출]을 못 누른 단답은 그대로 낸다 (규칙이 마감 1.5초 뒤까지 받아 줌) — 다 쓰고도 '못 냈어요'가 되는 일이 잦았다
+    var tx = $('txt');
+    if (tx && !tx.disabled && !sending) { var tv = tx.value.trim().slice(0, 40); if (tv && tv !== curAns) send(tv); }
+    document.querySelectorAll('[data-v],#txt,.ans button').forEach(function (b) { b.disabled = true; });
+  }
 }
 
 /* ── 정답 공개 ── */
@@ -382,5 +387,8 @@ function toggleMute() { SFX.setMute(!SFX.isMuted()); $('muteBtn').textContent = 
 /* ── 시작: 같은 기기로 같은 방에 있었으면 자동으로 다시 들어간다 ── */
 fbReady.then(function () {
   var c = qs('r') || store('gb_lastroom');
-  if (c && store('gb_name') && store('gb_lastroom') === c) { $('room').value = c; join(); }
+  if (!c || store('gb_lastroom') !== c) return;
+  $('room').value = c;
+  // 학급 명단으로 들어왔던 기기는 이름을 기억해 두지 않아서 새로고침하면 입장 화면에 멈췄다 → 명단에서 내가 잡은 이름이 있으면 그대로 다시 입장
+  loadCls().then(function () { if (CLS ? !!selHs : !!store('gb_name')) join(); });
 }, function (e) { fbFail(e, $('scrJoin')); });

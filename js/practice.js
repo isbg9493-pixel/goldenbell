@@ -57,7 +57,7 @@
       '<div class="pr-card"><h3>① 어떻게 할까요?</h3><div class="pr-opts">' +
         opt('mode', 'bell', '🔔 골든벨 (틀리면 끝)') + opt('mode', 'prac', '📚 연습 (끝까지)') + '</div></div>' +
       '<div class="pr-card"><h3>② 몇 문제?</h3><div class="pr-opts">' + opt('n', 10, '10문제') + opt('n', 20, '20문제') + opt('n', 30, '30문제') +
-        opt('timer', true, '⏱ 20초 제한') + opt('timer', false, '⏱ 시간 제한 없음') + '</div></div>' +
+        opt('timer', true, '⏱ 시간 제한 (20초·단답 30초)') + opt('timer', false, '⏱ 시간 제한 없음') + '</div></div>' +
       '<div class="pr-card"><h3>③ 내 캐릭터</h3><div class="pr-opts">' + opt('g', 'm', '🧒 남학생') + opt('g', 'f', '👧 여학생') + '</div></div>' +
       '<div class="pr-card"><h3>④ 범위 (소단원)</h3>' +
         G.map(function (g) {
@@ -109,7 +109,7 @@
     $('app').querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { judge(b.dataset.a, b); }; });
     if ($('send')) { $('send').onclick = function () { judge($('ans').value); }; $('ans').onkeydown = function (e) { if (e.key === 'Enter') judge($('ans').value); }; setTimeout(function () { $('ans') && $('ans').focus(); }, 50); }
     $('quit').onclick = function () { stopTimer(); finish(true); };
-    if (SET.timer) startTimer(20);
+    if (SET.timer) startTimer(q.type === 'OX' || q.type === '객관식' ? 20 : 30);   // 글자를 쳐야 하는 단답은 10초 더
   }
   function startTimer(sec) {
     var end = Date.now() + sec * 1000;
@@ -117,7 +117,7 @@
       var left = Math.max(0, end - Date.now());
       if ($('bar')) $('bar').style.width = (left / (sec * 1000) * 100) + '%';
       if (left <= 3000 && left > 0 && Math.floor(left / 1000) !== P.lastTick) { P.lastTick = Math.floor(left / 1000); SFX.tick(); }
-      if (!left) judge('');
+      if (!left) judge($('ans') ? $('ans').value : '');   // 시간이 끝나면 쓰던 답을 그대로 낸다(다 쓰고 [내기]만 못 누른 답이 버려졌음)
     }, 200);
   }
   function stopTimer() { if (P && P.timer) { clearInterval(P.timer); P.timer = 0; } }

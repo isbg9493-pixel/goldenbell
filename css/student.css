@@ -23,8 +23,8 @@
 .oxb.o{color:#4fc3f7;border-color:#4fc3f7}.oxb.x{color:#ff6b8a;border-color:#ff6b8a}
 .oxb.sel{background:currentColor}.oxb.sel span{color:#0b1330}
 .ans{display:flex;gap:10px;margin-top:14px}
-.ans input{flex:1;font-size:26px;padding:14px;min-width:0}
-.ans button{font-size:22px;padding:0 24px}
+.ans input{flex:1 1 0;width:0;font-size:26px;padding:14px;min-width:0}
+.ans button{flex:none;white-space:nowrap;font-size:22px;padding:0 24px}
 .state{margin-top:14px;font-size:18px;min-height:28px}
 .state.done{color:var(--ok);font-weight:800}
 .outban{background:rgba(255,90,106,.15);border:1px solid var(--bad);border-radius:14px;padding:10px 14px;font-size:16px;margin-bottom:10px}
@@ -67,3 +67,33 @@
 .cbtn small{display:block;font-size:12px;opacity:.6}
 .cbtn.on{border-color:var(--gold);background:rgba(255,213,74,.2)}
 .cbtn[disabled]{opacity:.3;cursor:default}
+
+/* ── 📱 폰 세로 화면 (2026-12-11) — 아이패드·PC 는 그대로 ──
+   100vh 는 폰 브라우저의 주소창·아래 막대까지 센 높이라서 가운데 맞춘 내용의 아래쪽(입장·제출 단추)이 가려졌다 → 실제 보이는 높이(100dvh)로 */
+.scr,.main{min-height:100dvh}
+@media (max-width:560px){
+  .scr{padding:16px;gap:12px}
+  #joinBell svg{width:84px;height:84px}
+  /* 학급 명단이 뜨면 종 그림은 숨겨서 [입장하기]까지 한 화면에 */
+  #scrJoin:has(.clspick:not(.hidden)) #joinBell{display:none}
+  .title{font-size:34px}
+  .field{font-size:20px;padding:12px}
+  .gbtn{width:min(118px,34vw);border-radius:18px}
+  .big{font-size:22px;padding:14px 36px}
+  .top{font-size:14px;padding:8px 12px;gap:6px}
+  .top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 문제는 위에서부터: 가운데 맞춤이면 자판이 올라올 때마다 문제가 위아래로 튄다 */
+  .main{padding:58px 14px 24px;justify-content:flex-start}
+  .main > .scr{margin:auto 0}
+  .qhead{font-size:16px;flex-wrap:wrap} .qhead .no{font-size:20px}
+  .qtext{margin:10px 0 12px}
+  .opts{gap:10px} .opt{padding:14px;border-radius:14px}
+  .oxb{height:min(34vw,160px)}
+  .ans{gap:8px} .ans input{font-size:22px;padding:12px} .ans button{font-size:20px;padding:0 18px}
+  .state{font-size:16px}
+  .card .v{font-size:21px} .exp{font-size:17px}
+  .rank{font-size:16px}
+  .cgrid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));max-height:36vh}
+  .cbtn{font-size:16px;min-height:50px}
+  .tpick button{font-size:19px;padding:14px 8px}
+}

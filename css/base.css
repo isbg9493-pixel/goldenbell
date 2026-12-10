@@ -49,7 +49,7 @@ html,body{overflow-x:hidden}  /* 혹시 넘치는 것이 있어도 옆으로 밀
 /* 연결 끊김 띠 */
 .conn{position:fixed;left:0;right:0;top:0;z-index:2000;background:var(--bad);color:#fff;text-align:center;font-weight:800;padding:6px;font-size:15px;transform:translateY(-100%);transition:transform .3s}
 .conn.bad{transform:none}
-.fail{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.fail{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .fail h2{margin:0;font-size:30px}
 .fail p{color:var(--sub);font-size:18px;max-width:560px;line-height:1.6;word-break:keep-all}
 /* ── 참가자 무대 (캐릭터) — 진행·학생 화면 공통 ── */

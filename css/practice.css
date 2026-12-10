@@ -22,7 +22,9 @@
 .pr-ch.ox { grid-template-columns: 1fr 1fr; }
 .pr-ch.ox button { text-align: center; font-size: 46px; font-family: Jua, sans-serif; }
 .pr-ch button.right { background: var(--ok); color: #062a16; } .pr-ch button.wrong { background: var(--bad); }
-.pr-ans { display: flex; gap: 8px; } .pr-ans input { flex: 1; font-size: 22px; }
+/* 답 쓰는 칸 + [내기]: 입력칸은 줄어들 수 있게(min-width:0) — 안 주면 폰 세로 화면에서 입력칸이 제 너비를 고집해 [내기] 단추가 화면 밖으로 밀려 잘렸다(2026-12-11) */
+.pr-ans { display: flex; gap: 8px; } .pr-ans input { flex: 1 1 0; min-width: 0; width: 0; font-size: 22px; }
+.pr-ans button { flex: none; white-space: nowrap; min-width: 72px; }
 .pr-res { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
 .pr-res .av { width: 110px; flex: none; }
 .pr-res .msg { flex: 1; font-size: 18px; line-height: 1.55; }
@@ -31,3 +33,16 @@
 .pr-big h2 { font-family: Jua, sans-serif; font-weight: 400; font-size: 32px; margin: 6px 0; color: var(--gold); }
 .pr-miss { font-size: 16px; line-height: 1.5; } .pr-miss li { margin: 8px 0; } .pr-miss .a { color: var(--ok); font-weight: 800; }
 .pr-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+
+/* 📱 폰 세로 (2026-12-11) */
+@media (max-width: 560px) {
+  .pr-wrap { padding: 14px 12px 48px; }
+  .pr-title { font-size: 28px; }
+  .pr-card { padding: 14px; border-radius: 16px; margin: 10px 0; }
+  .pr-opts button { flex: 1 1 calc(50% - 8px); padding: 10px 8px; font-size: 16px; }
+  .pr-top { flex-wrap: wrap; font-size: 15px; row-gap: 4px; }
+  .pr-q { font-size: 21px; }
+  .pr-ch button { font-size: 17px; padding: 12px 14px; }
+  .pr-res { gap: 10px; } .pr-res .av { width: 84px; } .pr-res .msg { font-size: 16px; }
+  .pr-row .btn { flex: 1 1 auto; }
+}
