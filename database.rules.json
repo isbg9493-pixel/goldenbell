@@ -106,6 +106,12 @@
           ".write": "auth != null && (!data.exists() || data.child('st').val() === 'done' || data.child('created').val() < now - 1800000 || data.child('host/uid').val() === auth.uid || data.child('guest/uid').val() === auth.uid || (data.child('st').val() === 'wait' && !data.child('guest').exists()))"
         }
       }
+    },
+    "_rv": {
+      "$v": {
+        ".read": "$v === 'r20261213a'",
+        ".write": false
+      }
     }
   }
 }

@@ -166,3 +166,8 @@ results/{방}/{게임번호}           결과기록 {date, mode, teamMode, total
 GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
 주소: `https://isbg9493-pixel.github.io/goldenbell/` (학생) · `…/host.html` (진행) · `…/setup.html` (연결 안내)
 내 Firebase 연결 코드를 `js/config.js`의 `DEFAULT_FB`에 넣어 두면 QR 주소가 짧아진다.
+
+## 🛡️ 보안 규칙 도우미 (2026-12-13, `js/rules-card.js` — 자체개발앱 공용)
+- 관리 화면에 카드: 게시된 규칙이 최신인지(`_rv/{버전}` 읽기) · [📋 규칙 복사] · [🔥 Firebase 규칙 열기](이 프로젝트 규칙 화면으로 바로) · 다시 확인. 옛 규칙이면 화면 위에 띠.
+- **규칙을 바꿀 때**: `database.rules.json` 의 `_rv` 버전과 코드의 `RULES_VER` 를 **같이** 올린다 → 관리 화면이 ⚠️ 를 띄움.
+- 위치: 진행 화면 대기실 맨 위 (`host.js renderLobby`)

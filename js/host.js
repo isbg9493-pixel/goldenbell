@@ -654,8 +654,9 @@ function getCfg() { return Object.assign(defaultCfg(), store('gb_cfg_' + code) |
 
 function renderLobby() {
   var cfg = getCfg(), url = studentUrl(V.code);
+  setTimeout(function () { rulesCard($('rcBox')); }, 0);
   $('stage').innerHTML =
-    '<div class="grid2 fadein">' +
+    '<div id="rcBox"></div><div class="grid2 fadein">' +
     '<div class="card">' +
     '<h3>① 출제 범위 <span class="muted" style="font-size:14px" id="usedInfo"></span></h3>' +
     '<div class="row" style="margin:0 0 6px"><button class="btn ghost" style="padding:6px 12px;font-size:14px" onclick="selAll(true)">전체 선택</button><button class="btn ghost" style="padding:6px 12px;font-size:14px" onclick="selAll(false)">전체 해제</button>' +
@@ -1151,6 +1152,10 @@ function toggleMute() { SFX.setMute(!SFX.isMuted()); $('muteBtn').textContent = 
 /* ════════════ 시작 ════════════ */
 $('loginBell').innerHTML = bellSVG(150);
 $('stageBtn').textContent = stageOn() ? '🏷 이름표로' : '🧑‍🎓 캐릭터로';
+/* 🛡️ 보안 규칙 도우미 (js/rules-card.js): 최신인지 확인 + 규칙 복사 + Firebase 규칙 화면 바로가기. 규칙을 바꾸면 RULES_VER 와 database.rules.json 의 _rv 를 함께 올린다 */
+var RULES_VER = 'r20261213a';
+function rulesCard(el) { if (window.RulesCard && window.FB) RulesCard.mount({ ver: RULES_VER, projectId: FB.projectId, dbURL: FB.dbURL, card: el || null, get: function (p) { return FB.get(p); } }); }
 fbReady.then(async function () {
+  rulesCard(null);
   if (await isHostNow()) afterLogin(); else show('scrLogin');
 }, function (e) { fbFail(e); });

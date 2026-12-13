@@ -52,8 +52,10 @@ async function boot() {
   /* 빈 경로('')는 SDK가 거부한다 → 최상위(root)로 바꿔 준다. host.js가 여러 경로를 한 번에 쓸 때 ''를 쓴다 */
   const R = (p) => (p ? ref(db, p) : ref(db));
 
+  const cfg = configFromCode(code);
   const FB = {
     uid: user.uid,
+    projectId: cfg.projectId, dbURL: cfg.databaseURL,   // 🛡️ 보안 규칙 도우미(rules-card.js)가 Firebase 콘솔 주소를 만들 때
     fbParam: code === (window.DEFAULT_FB || '') ? '' : code,   // 기본값이면 주소에 안 붙인다(QR이 짧아짐)
     offset: 0,
     connected: false,
