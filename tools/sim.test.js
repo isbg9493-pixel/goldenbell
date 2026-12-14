@@ -178,7 +178,16 @@ const dump = (w, name) => {
   dump(H, 'h-banklist');
   console.log('  list rows:', H.document.querySelectorAll('#blBody tr').length, '| count:', txt(H, 'blCount'));
   await H.blToggle('1-1-002'); await sleep(60); console.log('  hide built-in 1-1-002 use=', H.Bank.get('1-1-002').use);
-  await H.blDelete('1-1-001'); await sleep(60); console.log('  restore 1-1-001 ->', H.Bank.get('1-1-001').q.slice(0, 15), H.Bank.get('1-1-001').src);
+  await H.blDelete('1-1-001', 1); await sleep(60); console.log('  restore 1-1-001 ->', H.Bank.get('1-1-001').q.slice(0, 15), H.Bank.get('1-1-001').src);
+  // 기본 문제 지우기 → 지운 기본 문제 목록 → 되살리기
+  await H.blDelete('1-1-003'); await sleep(60);
+  if (H.Bank.get('1-1-003') || !H.Bank.gone().some(q => q.id === '1-1-003')) throw new Error('기본 문제 지우기 실패');
+  H.document.getElementById('blGone').checked = true; H.renderBankList();
+  console.log('  delete built-in 1-1-003 -> gone', H.Bank.gone().length, '| list:', txt(H, 'blCount'));
+  await H.blRestore('1-1-003'); await sleep(60);
+  H.document.getElementById('blGone').checked = false; H.renderBankList();
+  if (!H.Bank.get('1-1-003')) throw new Error('되살리기 실패');
+  console.log('  restore built-in 1-1-003 ->', H.Bank.get('1-1-003').src);
   // 새 과목(수학)으로 실제 게임
   await H.act('hostNewGame'); await sleep(60); await H.act('hostSetTeams', false, 0, false); await sleep(80);
   const det = [...H.document.querySelectorAll('details.sgrp')].map(d => d.dataset.g + (d.open ? '(열림)' : ''));

@@ -4,7 +4,7 @@
  * 탭 세 개
  *   📤 엑셀로 올리기 : 양식(.xlsx) 내려받기 → 채워서 올리기(또는 시트에서 복사해 붙여 넣기) → 미리보기 → 저장
  *   ✏️ 한 문제 추가 : host.js의 saveAdd() (원래 [문제 추가] 창)
- *   📋 문제 목록     : 과목별 보기·검색, 숨기기/보이기, 지우기, 엑셀로 내보내기
+ *   📋 문제 목록     : 과목별 보기·검색, 숨기기/보이기, 지우기(기본 문제도 — 되살리기 가능), 엑셀로 내보내기
  *
  * 저장 위치: Firebase bank/custom/{ID}. 기본 문제(data/questions.js)와 ID가 같으면 그 문제를 덮어쓴다.
  * 열은 '머리글 이름'으로 찾는다 → 열 순서가 달라도, 필요 없는 열이 섞여 있어도 된다.
@@ -69,7 +69,7 @@ async function syncPractice(b) {
     var off = b.practiceOff === true;
     if ($('prOpen')) $('prOpen').checked = !off;
     if (off) { await FB.remove('practice'); if ($('prState')) $('prState').textContent = '(닫힘)'; return; }
-    var n = Object.keys(b.custom || {}).filter(function (k) { return b.custom[k] && b.custom[k].use !== false; }).length;
+    var n = Object.keys(b.custom || {}).filter(function (k) { return b.custom[k] && b.custom[k].use !== false && !b.custom[k].del; }).length;
     await FB.set('practice', { custom: b.custom || null, alts: b.alts || null, at: FB.ts() });
     if ($('prState')) $('prState').textContent = '(내 문제 ' + n + '개 열림)';
   } catch (e) { console.warn('[practice] 사본을 못 맞춤 — 규칙을 다시 게시해 주세요', e); if ($('prState')) $('prState').textContent = '⚠️ 보안 규칙을 다시 게시해 주세요'; }
@@ -297,54 +297,87 @@ async function impSave() {
 }
 
 /* ════════════ 문제 목록 ════════════ */
+// 지우기: 올린 문제는 Firebase에서 바로 지우고, 기본 문제(저장소)는 bank/custom/{ID} 에 {del:true} 표시를 남겨 빼 둔다.
+// 표시만 지우면 기본 문제가 되살아난다 → [지운 기본 문제] 칸에서 [되살리기].
 function renderBankList() {
-  var all = Bank.all();
+  var all = Bank.all(), gone = Bank.gone();
   var subjs = Array.from(new Set(all.map(function (q) { return q.subj; }))).sort(function (a, b) { return a.localeCompare(b, 'ko'); });
   var sel = $('blSubj'), cur = sel.value;
   sel.innerHTML = '<option value="">전체 과목 (' + all.length + ')</option>' + subjs.map(function (s) {
     var n = all.filter(function (q) { return q.subj === s; }).length;
     return '<option value="' + esc(s) + '"' + (s === cur ? ' selected' : '') + '>' + esc(s) + ' (' + n + ')</option>';
   }).join('');
-  var f = sel.value, kw = Bank.norm($('blFind').value), hid = $('blHidden').checked;
-  var list = all.filter(function (q) {
+  var f = sel.value, kw = Bank.norm($('blFind').value), hid = $('blHidden').checked, showGone = $('blGone') && $('blGone').checked;
+  var match = function (q) {
     if (f && q.subj !== f) return false;
-    if (hid && q.use) return false;
     if (kw && Bank.norm(q.q + ' ' + q.a + ' ' + q.sub + ' ' + q.les + ' ' + q.cat).indexOf(kw) < 0) return false;
     return true;
-  });
+  };
+  var list = showGone ? gone.filter(match) : all.filter(function (q) { return match(q) && !(hid && q.use); });
+  if ($('blGoneN')) $('blGoneN').textContent = gone.length ? '(' + gone.length + ')' : '';
   $('blCount').textContent = list.length + '문제' + (list.length > 300 ? ' (앞 300개만 보여요)' : '');
-  $('blDelSubj').classList.toggle('hidden', !f || !all.some(function (q) { return q.subj === f && q.src === 'custom' && !q.over; }));
+  $('blDelSubj').classList.toggle('hidden', !f || showGone || !all.some(function (q) { return q.subj === f; }));
   $('blBody').innerHTML = list.slice(0, 300).map(function (q) {
-    var badge = q.src === 'file' ? '<span class="src file">기본</span>' : q.over ? '<span class="src over">고침</span>' : '<span class="src cus">추가</span>';
+    var badge = showGone ? '<span class="src over">지움</span>' : q.src === 'file' ? '<span class="src file">기본</span>' : q.over ? '<span class="src over">고침</span>' : '<span class="src cus">추가</span>';
     var ans = q.type === '객관식' ? MARKS[+q.a - 1] + ' ' + (q.ch[+q.a - 1] || '') : q.a;
-    return '<tr class="' + (q.use ? '' : 'hid') + '"><td>' + badge + '</td><td>' + esc(q.subj + (q.cat ? '·' + q.cat : '')) + '<div class="note">' + esc(q.sub + ' ' + q.les) + '</div></td>' +
+    var id = esc(q.id);
+    var btns = showGone
+      ? '<button class="btn ghost" onclick="blRestore(\'' + id + '\')">되살리기</button>'
+      : '<button class="btn ghost" onclick="blToggle(\'' + id + '\')">' + (q.use ? '숨기기' : '보이기') + '</button>' +
+        (q.over ? '<button class="btn ghost" onclick="blDelete(\'' + id + '\',1)">원래대로</button>' : '') +
+        '<button class="btn ghost" style="color:var(--bad)" onclick="blDelete(\'' + id + '\')">지우기</button>';
+    return '<tr class="' + (q.use || showGone ? '' : 'hid') + '"><td>' + badge + '</td><td>' + esc(q.subj + (q.cat ? '·' + q.cat : '')) + '<div class="note">' + esc(q.sub + ' ' + q.les) + '</div></td>' +
       '<td><span class="diff d' + q.diff + '">' + q.diff + '</span></td><td>' + esc(q.type) + '</td><td>' + esc(q.q) + (q.img ? ' 🖼' : '') + '<div class="note">정답: ' + esc(ans) + ' · ' + esc(q.id) + '</div></td>' +
-      '<td class="btns"><button class="btn ghost" onclick="blToggle(\'' + esc(q.id) + '\')">' + (q.use ? '숨기기' : '보이기') + '</button>' +
-      (q.src === 'custom' ? '<button class="btn ghost" onclick="blDelete(\'' + esc(q.id) + '\')">' + (q.over ? '원래대로' : '지우기') + '</button>' : '') + '</td></tr>';
-  }).join('') || '<tr><td colspan="6" class="muted">조건에 맞는 문제가 없어요.</td></tr>';
+      '<td class="btns">' + btns + '</td></tr>';
+  }).join('') || '<tr><td colspan="6" class="muted">' + (showGone ? '지운 기본 문제가 없어요.' : '조건에 맞는 문제가 없어요.') + '</td></tr>';
 }
 function customPayload(q) {
   return { id: q.id, subj: q.subj, cat: q.cat, sub: q.sub, les: q.les, topic: q.topic || '', diff: q.diff, type: q.type, q: q.q,
     ch: q.ch, a: q.a, alts: (q.alts || []).join(', '), exp: q.exp || '', page: q.page || '', img: q.img || '', use: q.use, at: FB.ts() };
 }
+function safeKey(id) { return String(id).replace(/[.#$\[\]\/]/g, '_'); }
+/** 지우는 방법 한 개: 기본 문제(또는 기본 문제를 고친 것)는 지움 표시, 올린 문제는 그냥 지움 */
+function delOp(q) {
+  if (q.src === 'file' || q.over) return { path: q.src === 'custom' ? q.key : safeKey(q.id), val: { id: q.id, del: true, at: FB.ts() } };
+  return { path: q.key, val: null };
+}
 async function blToggle(id) {
   var q = Bank.get(id); if (!q) return;
   try {
     if (q.src === 'custom') await FB.set('bank/custom/' + q.key + '/use', !q.use);
-    else { var p = customPayload(q); p.use = !q.use; await FB.set('bank/custom/' + id.replace(/[.#$\[\]\/]/g, '_'), p); }   // 기본 문제는 덮어쓰는 사본으로 숨긴다
+    else { var p = customPayload(q); p.use = !q.use; await FB.set('bank/custom/' + safeKey(id), p); }   // 기본 문제는 덮어쓰는 사본으로 숨긴다
     await reloadBank(); renderBankList();
   } catch (e) { err(e); }
 }
-async function blDelete(id) {
-  var q = Bank.get(id); if (!q || q.src !== 'custom') return;
-  if (!confirm(q.over ? '고친 내용을 지우고 원래 기본 문제로 되돌릴까요?' : '이 문제를 지울까요?\n\n' + q.q)) return;
-  try { await FB.remove('bank/custom/' + q.key); await reloadBank(); renderBankList(); toast(q.over ? '원래대로 되돌렸어요.' : '지웠어요.'); } catch (e) { err(e); }
+/** back=1 이면 '원래대로'(고친 내용만 지움), 아니면 문제를 지운다 */
+async function blDelete(id, back) {
+  var q = Bank.get(id); if (!q) return;
+  if (back) {
+    if (!q.over || !confirm('고친 내용을 지우고 원래 기본 문제로 되돌릴까요?')) return;
+    try { await FB.remove('bank/custom/' + q.key); await reloadBank(); renderBankList(); toast('원래대로 되돌렸어요.'); } catch (e) { err(e); }
+    return;
+  }
+  var base = q.src === 'file' || q.over;
+  if (!confirm('이 문제를 지울까요?\n\n' + q.q + (base ? '\n\n(기본 문제라서 [지운 기본 문제]에서 되살릴 수 있어요)' : ''))) return;
+  var op = delOp(q);
+  try {
+    if (op.val) await FB.set('bank/custom/' + op.path, op.val); else await FB.remove('bank/custom/' + op.path);
+    await reloadBank(); renderBankList(); toast('지웠어요.');
+  } catch (e) { err(e); }
+}
+async function blRestore(id) {
+  var q = Bank.gone().find(function (x) { return x.id === id; }); if (!q) return;
+  try { await FB.remove('bank/custom/' + q.key); await reloadBank(); renderBankList(); toast('되살렸어요.'); } catch (e) { err(e); }
 }
 async function blDeleteSubj() {
   var f = $('blSubj').value; if (!f) return;
-  var ks = Bank.all().filter(function (q) { return q.subj === f && q.src === 'custom' && !q.over; });
-  if (!confirm('[' + f + '] 과목에서 올린 문제 ' + ks.length + '개를 모두 지울까요?\n(기본 문제는 지워지지 않아요. 다시 올리려면 엑셀로 올리면 돼요)')) return;
-  var up = {}; ks.forEach(function (q) { up[q.key] = null; });
+  var ks = Bank.all().filter(function (q) { return q.subj === f; });
+  var nBase = ks.filter(function (q) { return q.src === 'file' || q.over; }).length;
+  if (!ks.length) return;
+  if (!confirm('[' + f + '] 과목 문제 ' + ks.length + '개를 모두 지울까요?' +
+    (nBase ? '\n\n기본 문제 ' + nBase + '개는 [지운 기본 문제]에서 되살릴 수 있어요.' : '') +
+    (ks.length - nBase ? '\n올린 문제 ' + (ks.length - nBase) + '개는 되살릴 수 없어요(엑셀로 다시 올리면 돼요).' : ''))) return;
+  var up = {}; ks.forEach(function (q) { var op = delOp(q); up[op.path] = op.val; });
   try { await FB.update('bank/custom', up); await reloadBank(); renderBankList(); toast(ks.length + '문제를 지웠어요.'); } catch (e) { err(e); }
 }
 

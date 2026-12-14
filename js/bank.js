@@ -18,7 +18,7 @@ var SUBNAME = {
 var MARKS = '①②③④';
 
 var Bank = (function () {
-  var list = [], byId = {}, fileIds = {};
+  var list = [], byId = {}, fileIds = {}, gone = [];   // gone: 선생님이 지운 기본 문제(되살리기용)
 
   /** 시트 한 줄(배열) → 문제 객체 */
   function fromRow(r) {
@@ -44,7 +44,7 @@ var Bank = (function () {
   }
   /** 기본 문제 + Firebase 문제를 합친다. custom과 alts는 Firebase에서 읽은 값 */
   function load(custom, extraAlts) {
-    list = []; byId = {}; fileIds = {};
+    list = []; byId = {}; fileIds = {}; gone = [];
     var bad = 0, cus = {};
     Object.keys(custom || {}).forEach(function (k) { if (custom[k]) cus[custom[k].id || k] = k; });
     (window.QBANK || []).forEach(function (r) {
@@ -52,11 +52,16 @@ var Bank = (function () {
       if (!q.id && !q.q) return;               // 빈 줄
       if (!valid(q)) { bad++; return; }
       q.src = 'file'; fileIds[q.id] = 1;
-      if (cus[q.id]) return;                   // 선생님이 고친(또는 숨긴) 문제가 있으면 그쪽을 쓴다
+      if (cus[q.id]) {                         // 선생님이 고친(또는 숨긴·지운) 문제가 있으면 그쪽을 쓴다
+        var cc = custom[cus[q.id]];
+        if (cc && cc.del) { q.key = cus[q.id]; gone.push(q); }   // 지운 기본 문제: 출제·목록에서 빼고 '되살리기'만 남긴다
+        return;
+      }
       add(q);
     });
     Object.keys(custom || {}).forEach(function (k) {
       var c = custom[k]; if (!c) return;
+      if (c.del) return;                       // 지움 표시(기본 문제를 지운 것)는 문제가 아니다
       var q = fromCustom(c, k);
       q.over = !!fileIds[q.id];
       if (valid(q)) add(q); else bad++;
@@ -203,7 +208,7 @@ var Bank = (function () {
   function fileRow(id) { var r = (window.QBANK || []).find(function (x) { return x[0] === id; }); return r ? fromRow(r) : null; }
 
   return {
-    load: load, get: function (id) { return byId[id] || null; }, all: function () { return list; },
+    load: load, get: function (id) { return byId[id] || null; }, all: function () { return list; }, gone: function () { return gone; },
     norm: norm, isRight: isRight, answerText: answerText, pub: pub, tree: tree, pick: pick, nextId: nextId,
     lessonKey: lessonKey, splitAlts: splitAlts, safeImg: safeImg, valid: valid, isFileId: isFileId, fileRow: fileRow
   };

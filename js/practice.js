@@ -18,7 +18,7 @@
     if (!p || !p.custom) return;
     Bank.load(p.custom, p.alts);
     ALL = Bank.all().filter(function (q) { return q.use; });
-    EXTRA = Object.keys(p.custom).filter(function (k) { return p.custom[k] && p.custom[k].use !== false; }).length;
+    EXTRA = Object.keys(p.custom).filter(function (k) { return p.custom[k] && p.custom[k].use !== false && !p.custom[k].del; }).length;
     if (!P || P.over) home();
   }).catch(function (e) { console.warn('[practice] 선생님 문제 없이 기본 문제로', e); });
   var DPT = { 하: 1, 중: 2, 상: 3 };
