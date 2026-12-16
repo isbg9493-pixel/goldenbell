@@ -160,7 +160,7 @@ results/{방}/{게임번호}           결과기록 {date, mode, teamMode, total
 ## 7. 알려진 한계
 - 저장소가 공개라 `data/questions.js`(정답 포함)를 누구나 볼 수 있다. 초등 수업용으로는 감수. (엑셀로 올린 문제는 Firebase에 있고 교사만 읽을 수 있다)
 - 그림은 주소만 저장한다(파일 올리기 없음). 다른 사이트 그림은 그 사이트가 막으면 안 보일 수 있다.
-- 엑셀 읽기·쓰기(SheetJS)는 cdn.jsdelivr.net에서 불러온다 — 인터넷이 필요.
+- 엑셀 읽기·쓰기(SheetJS)는 저장소 안 `vendor/` 파일(2026-12-16, 예전엔 CDN).
 - 교사 비밀번호는 기기에서 여러 번 시도해 볼 수 있다(속도 제한 없음). 4자리 숫자보다 긴 비밀번호 권장.
 
 ## 8. 배포
@@ -172,3 +172,11 @@ GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
 - 관리 화면에 카드: 게시된 규칙이 최신인지(`_rv/{버전}` 읽기) · [📋 규칙 복사] · [🔥 Firebase 규칙 열기](이 프로젝트 규칙 화면으로 바로) · 다시 확인. 옛 규칙이면 화면 위에 띠.
 - **규칙을 바꿀 때**: `database.rules.json` 의 `_rv` 버전과 코드의 `RULES_VER` 를 **같이** 올린다 → 관리 화면이 ⚠️ 를 띄움.
 - 위치: 진행 화면 대기실 맨 위 (`host.js renderLobby`)
+
+## 🧰 공용 도우미 `appkit.js` · 홈 화면 아이콘 · vendor (2026-12-16, 자체개발앱 공용 — rules-card.js 처럼 여러 앱이 같은 파일)
+- **확인·입력 창**: 브라우저 기본 `confirm`·`prompt` 대신 `await AK.confirm(글, {danger, ok, cancel})` · `await AK.prompt(글, {value, password})` · `await AK.alert(글)` — **부르는 함수는 async**. 새 코드에 기본 창을 쓰지 않는다(아이패드에서 투박하고 전체 화면이 풀림). 시험에서는 `window.__AK_AUTO = true`(늘 '예') 또는 AK 대역.
+- **새 버전 알림**: 서버 html 에 적힌 `appkit.js?v=` 가 지금 화면 것보다 새것이면 아래에 '🔄 새 버전이 나왔어요' 알약(누르면 새로 고침), 5분 넘게 덮어 두었다 다시 연 화면은 글을 쓰는 중이 아니면 저절로 새로 고침. **appkit.js 태그의 ?v 도 다른 파일과 함께 올려야 알림이 뜬다.** 방해하면 안 되는 화면은 `data-fresh="off"`.
+- **연결 끊김 띠**: 인터넷이 끊기면 위에 띠(`AK.net(false)` 로 앱이 직접 알릴 수도). 자기 띠(#conn)가 있는 화면은 `data-net="off"`.
+- **🏠 홈 화면 아이콘**: `icons/icon-180·512.png`(직접 그린 그림) + `manifest.webmanifest`. display 는 일부러 `browser`(홈 화면에 추가해도 사파리로 열림 — standalone 은 로그인·저장이 사파리와 따로 놀고 다른 앱으로 가는 새 탭이 겹친 창으로 열린다).
+- **📦 바깥 도구는 `vendor/` 에**(학교망이 외부 주소를 막아도 열리게, 같은 버전 파일 그대로): SheetJS 0.18.5 `xlsx.full.min.js`(문제 엑셀) · qrcodejs 1.0.0 `qrcode.min.js`. 글꼴(Jua·Pretendard)과 Firebase SDK 는 그대로 CDN — 글꼴은 못 받아도 기기 글꼴로 보이고, Firebase 는 서버가 막히면 어차피 못 쓴다. 버전을 올릴 때는 파일을 바꿔 넣는다.
+- **♿** 밝은 화면 고정(`color-scheme:light`) · 기기의 '움직임 줄이기'를 따른다(css 끝).

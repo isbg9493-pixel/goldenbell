@@ -27,7 +27,7 @@ function page(file, uid, who, search) {
   const dom = new JSDOM(html.replace(/<script[^>]*src="[^"]*"[^>]*><\/script>/g, ''), { runScripts: 'dangerously', url: 'https://x.github.io/goldenbell/' + file + (search || ''), pretendToBeVisual: true });
   const w = dom.window;
   w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {} });
-  w.AudioContext = undefined; w.confirm = () => true; w.prompt = () => w.__prompt; w.CSS = { escape: s => String(s).replace(/"/g, '\\"') };
+  w.AudioContext = undefined; w.confirm = () => true; w.prompt = () => w.__prompt; w.AK = { confirm: async () => true, prompt: async () => w.__prompt, alert: async () => {} };   // 앱 안 확인 창(appkit.js) 대역 — 늘 '예' w.CSS = { escape: s => String(s).replace(/"/g, '\\"') };
   w.console = Object.assign(Object.create(console), { error: (...a) => { console.error('PAGE ERR', who, ...a); errors.push(a[0]); } }); w.navigator.clipboard = { writeText: async () => {} };
   w.addEventListener('error', e => { console.error('WINDOW ERR', who, e.error); errors.push(e.error); });
   const srcs = [...html.matchAll(/<script src="(js\/[^"]+|data\/[^"]+)"><\/script>/g)].map(m => m[1]);

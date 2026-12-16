@@ -43,7 +43,7 @@ function page(uid, who) {
   const dom = new JSDOM(html.replace(/<script[^>]*src="[^"]*"[^>]*><\/script>/g, ''), { runScripts: 'dangerously', url: 'https://x.github.io/goldenbell/practice.html', pretendToBeVisual: true });
   const w = dom.window;
   w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {} });
-  w.AudioContext = undefined; w.confirm = () => true; w.__duelFast = 40;
+  w.AudioContext = undefined; w.confirm = () => true; w.AK = { confirm: async () => true, prompt: async () => '', alert: async () => {} }; w.__duelFast = 40;
   w.console = Object.assign(Object.create(console), { error: (...a) => { console.error('PAGE ERR', who, ...a); errors.push(a[0]); }, warn: () => {} });
   w.addEventListener('error', e => { console.error('WINDOW ERR', who, e.error); errors.push(e.error); });
   const srcs = [...html.matchAll(/<script src="(js\/[^"]+|data\/[^"]+)"><\/script>/g)].map(m => m[1]);

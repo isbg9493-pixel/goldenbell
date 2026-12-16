@@ -1,0 +1,20 @@
+{
+  "name": "도전! 골든벨",
+  "short_name": "골든벨",
+  "display": "browser",
+  "background_color": "#1b2a5e",
+  "theme_color": "#1b2a5e",
+  "icons": [
+    {
+      "src": "icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

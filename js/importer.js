@@ -11,7 +11,7 @@
  * 엑셀 읽기·쓰기는 SheetJS(xlsx)를 처음 필요할 때 CDN에서 불러온다.
  */
 'use strict';
-var XLSX_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+var XLSX_URL = 'vendor/xlsx.full.min.js';   // SheetJS 0.18.5 — 저장소 안 파일(학교망이 외부 주소를 막아도 열리게, 2026-12-16)
 /* 양식 열 (보이는 순서) */
 var IMP_COLS = ['ID', '과목', '분류', '단원', '차시', '난이도', '유형', '문제', '보기1', '보기2', '보기3', '보기4', '정답', '인정답안', '해설', '쪽', '그림', '사용', '배움주제'];
 /* 머리글 → 필드 (띄어쓰기·괄호 설명은 지우고 비교) */
@@ -75,7 +75,7 @@ async function syncPractice(b) {
   } catch (e) { console.warn('[practice] 사본을 못 맞춤 — 규칙을 다시 게시해 주세요', e); if ($('prState')) $('prState').textContent = '⚠️ 보안 규칙을 다시 게시해 주세요'; }
 }
 async function setPracticeOpen(on) {
-  if (on === false && !confirm('학생 혼자 연습에서 내가 올린 문제를 닫을까요?\n(기본 문제 257개는 계속 나와요)')) { $('prOpen').checked = true; return; }
+  if (on === false && !await AK.confirm('학생 혼자 연습에서 내가 올린 문제를 닫을까요?\n(기본 문제 257개는 계속 나와요)')) { $('prOpen').checked = true; return; }
   try { await FB.set('bank/practiceOff', on ? null : true); await reloadBank(); toast(on ? '혼자 연습에 내 문제도 열었어요.' : '혼자 연습에서 내 문제를 닫았어요.'); } catch (e) { err(e); }
 }
 
@@ -353,12 +353,12 @@ async function blToggle(id) {
 async function blDelete(id, back) {
   var q = Bank.get(id); if (!q) return;
   if (back) {
-    if (!q.over || !confirm('고친 내용을 지우고 원래 기본 문제로 되돌릴까요?')) return;
+    if (!q.over || !await AK.confirm('고친 내용을 지우고 원래 기본 문제로 되돌릴까요?')) return;
     try { await FB.remove('bank/custom/' + q.key); await reloadBank(); renderBankList(); toast('원래대로 되돌렸어요.'); } catch (e) { err(e); }
     return;
   }
   var base = q.src === 'file' || q.over;
-  if (!confirm('이 문제를 지울까요?\n\n' + q.q + (base ? '\n\n(기본 문제라서 [지운 기본 문제]에서 되살릴 수 있어요)' : ''))) return;
+  if (!await AK.confirm('이 문제를 지울까요?\n\n' + q.q + (base ? '\n\n(기본 문제라서 [지운 기본 문제]에서 되살릴 수 있어요)' : ''))) return;
   var op = delOp(q);
   try {
     if (op.val) await FB.set('bank/custom/' + op.path, op.val); else await FB.remove('bank/custom/' + op.path);
@@ -374,7 +374,7 @@ async function blDeleteSubj() {
   var ks = Bank.all().filter(function (q) { return q.subj === f; });
   var nBase = ks.filter(function (q) { return q.src === 'file' || q.over; }).length;
   if (!ks.length) return;
-  if (!confirm('[' + f + '] 과목 문제 ' + ks.length + '개를 모두 지울까요?' +
+  if (!await AK.confirm('[' + f + '] 과목 문제 ' + ks.length + '개를 모두 지울까요?' +
     (nBase ? '\n\n기본 문제 ' + nBase + '개는 [지운 기본 문제]에서 되살릴 수 있어요.' : '') +
     (ks.length - nBase ? '\n올린 문제 ' + (ks.length - nBase) + '개는 되살릴 수 없어요(엑셀로 다시 올리면 돼요).' : ''))) return;
   var up = {}; ks.forEach(function (q) { var op = delOp(q); up[op.path] = op.val; });

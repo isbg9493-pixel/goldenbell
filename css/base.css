@@ -67,3 +67,9 @@ html,body{overflow-x:hidden}  /* 혹시 넘치는 것이 있어도 옆으로 밀
 .abadge{position:absolute;top:2%;right:4%;font-size:calc(var(--aw,110px) * .22);z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .stage.cheer{margin:8px 0}
 .stage.cheer .actor .anm{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2a1a00}
+
+/* ♿ 기기 설정 따르기 (2026-12-16)
+   · 이 앱은 밝은 화면 하나만 있다 → 기기가 다크 모드여도 입력칸·스크롤바가 어둡게 바뀌지 않게
+   · '움직임 줄이기'를 켠 기기에서는 꾸밈 움직임(통통·반짝·흔들림)을 거의 없앤다 */
+:root{color-scheme:light}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

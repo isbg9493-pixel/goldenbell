@@ -252,7 +252,7 @@ var Duel = (function () {
       '<div class="pr-q">' + esc(q.q) + (q.img ? '<img src="' + esc(q.img) + '" alt="" referrerpolicy="no-referrer">' : '') + '</div>' + ch +
       (mine ? '<p class="du-wait">✔ 냈어요! 친구를 기다려요…</p>' : '') + '</div>' +
       '<div class="pr-row"><button class="btn ghost" id="duLeave">그만하기 (지는 것으로 돼요)</button></div>');
-    $('duLeave').onclick = function () { if (confirm('지금 나가면 진 것으로 기록돼요. 나갈까요?')) leave(); };
+    $('duLeave').onclick = async function () { if (await AK.confirm('지금 나가면 진 것으로 기록돼요. 나갈까요?')) leave(); };
     if (mine) { $('app').querySelectorAll('[data-a],#duAns,#duSend').forEach(function (b) { b.disabled = true; if (b.dataset && b.dataset.a === mine.a) b.classList.add('sel'); }); if ($('duAns')) $('duAns').value = mine.a; return; }
     $('app').querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { submit(b.dataset.a); }; });
     if ($('duSend')) {

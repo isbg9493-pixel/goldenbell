@@ -42,9 +42,9 @@ async function login() {
   } catch (e) { err(e); }
 }
 async function firstPin() {
-  var a = prompt('새 교사 비밀번호 (4자 이상, 숫자·글자 모두 가능)'); if (!a) return;
+  var a = await AK.prompt('새 교사 비밀번호 (4자 이상, 숫자·글자 모두 가능)', { password: true }); if (!a) return;
   a = a.trim(); if (a.length < 4) { toast('4자 이상으로 정해 주세요.'); return; }
-  var b = prompt('한 번 더 입력해 주세요'); if (b == null) return;
+  var b = await AK.prompt('한 번 더 입력해 주세요', { password: true }); if (b == null) return;
   if (a !== b.trim()) { toast('두 번 입력한 비밀번호가 달라요.'); return; }
   try {
     await FB.set('secret/pin', a);
@@ -56,16 +56,16 @@ async function firstPin() {
   }
 }
 async function changePin() {
-  var a = prompt('바꿀 새 비밀번호 (4자 이상)'); if (!a) return;
+  var a = await AK.prompt('바꿀 새 비밀번호 (4자 이상)', { password: true }); if (!a) return;
   a = a.trim(); if (a.length < 4) { toast('4자 이상으로 정해 주세요.'); return; }
-  var b = prompt('한 번 더 입력해 주세요'); if (b == null || a !== b.trim()) { toast('두 번 입력한 비밀번호가 달라요.'); return; }
+  var b = await AK.prompt('한 번 더 입력해 주세요', { password: true }); if (b == null || a !== b.trim()) { toast('두 번 입력한 비밀번호가 달라요.'); return; }
   try {
     await FB.update('', (function () { var o = {}; o['secret/pin'] = a; o['hosts/' + FB.uid] = a; return o; })());
     toast('비밀번호를 바꿨어요. 다른 기기에서는 새 비밀번호로 다시 로그인해야 해요.', 5000);
   } catch (e) { err(e); }
 }
 async function logout() {
-  if (!confirm('이 기기에서 로그아웃할까요?')) return;
+  if (!await AK.confirm('이 기기에서 로그아웃할까요?')) return;
   try { await FB.remove('hosts/' + FB.uid); } catch (e) {}
   leaveRoom(); show('scrLogin');
 }
@@ -121,7 +121,7 @@ async function createRoom() {
 }
 async function deleteRoom(c) {
   var nm = (roomCache[c] || {}).name || '';
-  if (!confirm('[' + nm + '] 방(' + c + ')을 삭제할까요?\n\n· 이 방의 출제기록(중복방지 기록)도 함께 지워져요.\n· 게임 결과 기록은 남아요.\n· 지금 접속 중인 학생은 방에서 나가게 돼요.')) return;
+  if (!await AK.confirm('[' + nm + '] 방(' + c + ')을 삭제할까요?\n\n· 이 방의 출제기록(중복방지 기록)도 함께 지워져요.\n· 게임 결과 기록은 남아요.\n· 지금 접속 중인 학생은 방에서 나가게 돼요.')) return;
   try {
     var up = {}; up['roomMeta/' + c] = null; up['rooms/' + c] = null; up['used/' + c] = null;
     await FB.update('', up);
@@ -534,7 +534,7 @@ function liveStart(phase, gameNo, cfg, ids) {
 function players() { return plist(); }
 function aliveCount() { return players().filter(function (p) { return p.alive; }).length; }
 function teamById(id) { return V.teams.find(function (t) { return t.id === id; }); }
-function kick(pid, n) { if (confirm(n + ' 학생을 방에서 내보낼까요?\n(새 게임을 시작하면 다시 들어올 수 있어요)')) act('hostKick', pid); }
+async function kick(pid, n) { if (await AK.confirm(n + ' 학생을 방에서 내보낼까요?\n(새 게임을 시작하면 다시 들어올 수 있어요)')) act('hostKick', pid); }
 
 function render(force) {
   if (!V) return;
@@ -784,7 +784,7 @@ function saveCfg() {
   store('gb_cfg_' + code, cfg);
 }
 async function resetHistory() {
-  if (!confirm('이 방에서 이미 낸 문제 기록을 지울까요?\n지우면 예전에 나온 문제도 다시 나올 수 있어요.')) return;
+  if (!await AK.confirm('이 방에서 이미 낸 문제 기록을 지울까요?\n지우면 예전에 나온 문제도 다시 나올 수 있어요.')) return;
   var n = await act('hostResetHistory');
   if (n != null) { toast('출제기록 ' + n + '건을 지웠어요.'); USED = {}; loadScope(); }
 }
@@ -832,7 +832,7 @@ async function setTeamMode(on) {
 }
 async function toggleJoin() { await act('hostSetTeams', true, V.teams.length || teamOpts().count, !V.teamJoin); }
 async function renameTeam(tid) {
-  var t = teamById(tid), nm = prompt('팀 이름 (12자까지)', t ? t.name : '');
+  var t = teamById(tid), nm = await AK.prompt('팀 이름 (12자까지)', t ? t.name : '');
   if (nm && nm.trim()) await act('hostRenameTeam', tid, nm.trim());
 }
 function pmenu(ev, pid) {
@@ -858,7 +858,7 @@ async function startPlacement() {
   if (players().length < 2) { toast('학생이 2명 이상 들어와야 팀을 나눌 수 있어요.'); return; }
   var n = V.teams.length || teamOpts().count;
   if (players().length < n) { toast('학생 수(' + players().length + '명)가 팀 수(' + n + '팀)보다 적어요. 팀 수를 줄여 주세요.'); return; }
-  if (!confirm('배치고사 ' + teamOpts().pl + '문항을 보고 ' + n + '팀으로 자동 편성할까요?\n(지금 팀 배정은 새로 짜여요)')) return;
+  if (!await AK.confirm('배치고사 ' + teamOpts().pl + '문항을 보고 ' + n + '팀으로 자동 편성할까요?\n(지금 팀 배정은 새로 짜여요)')) return;
   await act('hostStartPlacement', { lessons: cfg.lessons, count: teamOpts().pl, teamCount: n, time: cfg.time, autoReveal: cfg.autoReveal, allIn: cfg.allIn !== false, mix: cfg.mix });
 }
 
@@ -896,7 +896,7 @@ async function startGame() {
   var cfg = getCfg();
   if (!cfg.lessons.length) { toast('출제 범위를 하나 이상 골라 주세요.'); return; }
   if (cfg.counts.하 + cfg.counts.중 + cfg.counts.상 < 1) { toast('문제 수를 정해 주세요.'); return; }
-  if (!players().length && !confirm('아직 참가한 학생이 없어요. 그래도 시작할까요?')) return;
+  if (!players().length && !await AK.confirm('아직 참가한 학생이 없어요. 그래도 시작할까요?')) return;
   await act('hostStartGame', cfg);
 }
 
@@ -964,8 +964,8 @@ function frame() {
   // 학생 답은 마감 1.5초 뒤까지 받으므로 1.7초 뒤에 자동 공개
   if (rem <= 0 && V.cfg.autoReveal && autoRevealFired !== V.idx && t > V.deadline + 1700) { autoRevealFired = V.idx; reveal(); }
 }
-function endGame() {
-  if (!confirm(V.phase === 'placement' ? '배치고사를 여기서 끝내고 팀을 발표할까요?' : '게임을 여기서 끝내고 결과를 볼까요?')) return;
+async function endGame() {
+  if (!await AK.confirm(V.phase === 'placement' ? '배치고사를 여기서 끝내고 팀을 발표할까요?' : '게임을 여기서 끝내고 결과를 볼까요?')) return;
   act('hostEndGame');
 }
 
@@ -1047,7 +1047,7 @@ async function acceptAns(i) {
   SFX.revive(); toast('정답으로 인정했어요.' + (V.cfg.mode === 'survival' ? ' 해당 학생들이 살아났어요!' : ''));
 }
 async function revive() {
-  if (!confirm('탈락한 학생을 모두 부활시킬까요?')) return;
+  if (!await AK.confirm('탈락한 학생을 모두 부활시킬까요?')) return;
   await act('hostRevive');
   SFX.revive(); FX.confetti(120); toast('💫 패자부활! 모두 다시 도전해요!');
 }
