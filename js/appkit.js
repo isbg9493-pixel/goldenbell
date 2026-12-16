@@ -117,6 +117,7 @@
     var a = document.activeElement, tag = a && a.tagName;
     if (open) return true;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return true;
+    if (document.querySelector('.modal-bg, .modal, dialog[open], [aria-modal="true"]')) return true;   // 앱의 창이 열려 있으면(쓰는 중일 수 있다)
     try { if (typeof window.AKBusy === 'function' && window.AKBusy()) return true; } catch (e) {}
     return false;
   }
