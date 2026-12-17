@@ -10,7 +10,7 @@
  * 학생 기기는 체크보드에 붙지 않는다(비밀번호를 묻지 않음). 정답·점수 같은 계산은 진행 기기가 한다.
  */
 'use strict';
-var MKL_HUB_DEFAULT = 'AIzaSyD5dz7lP6ms7ugJcKFAJkzSB1kgjJUqdpM.classcheck-a6747.asia-southeast1';
+var MKL_HUB_DEFAULT = window.MKL_HUB || 'AIzaSyD5dz7lP6ms7ugJcKFAJkzSB1kgjJUqdpM.classcheck-a6747.asia-southeast1';   // config.js 의 window.MKL_HUB
 // 보상 규칙 (한 게임, 한 사람) — 합계는 체크보드 '골든벨' 한 번 최대(max)·하루 상한(cap)을 넘지 않는다
 var MKL_RULE = { join: 1, okPer: 3, okMax: 2, win: 2, second: 1 };
 var MKL = { lib: null, hub: null, code: '', teacher: false };

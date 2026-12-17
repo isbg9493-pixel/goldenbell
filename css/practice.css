@@ -107,4 +107,12 @@
 .du-pop-box .pr-row .btn { flex: 1; font-size: 20px; }
 .du-pop-box .pr-row .btn.gold { animation: duPulse 1s ease-in-out infinite; }
 @keyframes duPulse { 50% { transform: scale(1.06); } }
+/* 🔗 체크보드 연결 (2026-12-18) */
+.du-link { margin: 4px 0 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,213,74,.1); border: 1px dashed rgba(255,213,74,.5); line-height: 1.5; }
+.du-link .pr-go { margin-top: 10px; }
+.du-linked { margin: 0 0 6px; color: var(--ok); font-size: 15px; }
+.du-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.du-names .btn { padding: 12px 8px; }
+.du-no { display: inline-block; min-width: 24px; padding: 0 6px; border-radius: 8px; background: rgba(255,255,255,.12); font-size: 14px; text-align: center; }
+.du-f.away .du-st { color: var(--gold); }
 @media (max-width: 560px) { .du-code span { width: 54px; height: 68px; font-size: 40px; } .du-count { font-size: 96px; } .du-score { font-size: 15px; } .du-score b { font-size: 22px; } .du-me .av { width: 76px; } }

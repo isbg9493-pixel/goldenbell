@@ -38,11 +38,35 @@ function makeFB(uid, who) {
     update: async (p, o) => { Object.keys(o).forEach(k => { noUndef(o[k], k); chk(p + '/' + k, o[k]); }); Object.keys(o).forEach(k => setAt(p + '/' + k, o[k])); fire(); },
     remove: async p => { chk(p, null); setAt(p, null); fire(); }, ts: () => ({ '.sv': 'timestamp' }), onConnected() {} };
 }
-function page(uid, who) {
+/* 가짜 체크보드(MKL 허브) — wonri-engine bank-client 의 connectHub 가 돌려주는 것 가운데 대결이 쓰는 것만, 규칙(duelcall)도 흉내 */
+const HUB = { roster: { s01: { no: 1, name: '가람' }, s02: { no: 2, name: '나래' }, s03: { no: 3, name: '다솜' }, s04: { no: 4, name: '라온' }, s05: { no: 5, name: '전학', active: false } },
+  pins: { s01: '1357', s02: '2468', s03: '3579', s04: '4680' }, bind: {}, duelcall: {}, subs: [] };
+const hfire = () => setTimeout(() => HUB.subs.slice().forEach((x) => { const v = JSON.stringify(HUB.duelcall[x.to] || null); if (v !== x.last) { x.last = v; x.cb(JSON.parse(v)); } }), 0);
+const hsub = (to, cb) => { const x = { to, cb, last: undefined }; HUB.subs.push(x); hfire(); return () => { HUB.subs = HUB.subs.filter((y) => y !== x); }; };
+function hubLib(uid) {
+  return { connectHub: async () => {
+    const bound = () => { const b = HUB.bind[uid]; return b && HUB.pins[b.s] === b.p ? b.s : null; };
+    const H = { uid, sid: null, now: () => Date.now(),
+      roster: async () => Object.keys(HUB.roster).map((sid) => Object.assign({ sid }, HUB.roster[sid])).filter((x) => x.active !== false).sort((a, b) => a.no - b.no),
+      hasPin: async (sid) => !!HUB.pins[sid], probe: async (sid) => bound() === sid, resume: async () => bound(),
+      login: async (sid, pin) => { HUB.bind[uid] = { s: sid, p: String(pin) }; return true; },
+      logout: async () => { delete HUB.bind[uid]; H.sid = null; },
+      callSend: async (to, v) => { const me = bound(), old = HUB.duelcall[to]; if (!me || to === me || !HUB.roster[to] || (old && old.from !== me && !old.st && old.at > Date.now() - 60000)) return false;
+        HUB.duelcall[to] = { from: me, n: v.n, code: v.code, at: Date.now(), w: v.w || 0, l: v.l || 0, d: v.d || 0, p: v.p || 0, g: v.g }; hfire(); return true; },
+      callCancel: async (to) => { const c = HUB.duelcall[to]; if (!c || c.from !== bound()) return false; delete HUB.duelcall[to]; hfire(); return true; },
+      callAnswer: async (st) => { const me = bound(); if (!me || !HUB.duelcall[me]) return false; if (st == null) delete HUB.duelcall[me]; else HUB.duelcall[me].st = st; hfire(); return true; },
+      onCall: (cb) => hsub(bound(), cb), watchCall: (to, cb) => hsub(to, (v) => cb(v && v.from === bound() ? v : null)) };
+    return H;
+  } };
+}
+function page(uid, who, opt) {
+  opt = opt || {};
   const html = fs.readFileSync(path.join(ROOT, 'practice.html'), 'utf8');
-  const dom = new JSDOM(html.replace(/<script[^>]*src="[^"]*"[^>]*><\/script>/g, ''), { runScripts: 'dangerously', url: 'https://x.github.io/goldenbell/practice.html', pretendToBeVisual: true });
+  const dom = new JSDOM(html.replace(/<script[^>]*src="[^"]*"[^>]*><\/script>/g, ''), { runScripts: 'dangerously', url: 'https://x.github.io/goldenbell/practice.html' + (opt.search || ''), pretendToBeVisual: true });
   const w = dom.window;
   w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {} });
+  w.__hubLib = opt.hub ? hubLib(uid) : false;
+  if (opt.name) w.localStorage.setItem('gb_name', JSON.stringify(opt.name));
   w.AudioContext = undefined; w.confirm = () => true; w.AK = { confirm: async () => true, prompt: async () => '', alert: async () => {} }; w.__duelFast = 40;
   w.console = Object.assign(Object.create(console), { error: (...a) => { console.error('PAGE ERR', who, ...a); errors.push(a[0]); }, warn: () => {} });
   w.addEventListener('error', e => { console.error('WINDOW ERR', who, e.error); errors.push(e.error); });
@@ -191,7 +215,64 @@ const waitFor = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now
   ok(await waitFor(() => getAt('duel/rooms/7777/no') === 'busy' && !getAt('duel/invite/UB')), '대결 중인 친구에게 온 신청은 "대결 중"으로 돌려보냄');
   ok(!$(B, 'duPop'), '대결 중에는 알림 창이 뜨지 않음');
 
-  console.log('⑤ 등급');
+  console.log('⑤ 🔗 체크보드(MKL) 연결: 우리 반 명단 · 골든벨 밖 친구에게 신청 · 체크보드에서 받기 → ?duel= 로 바로 입장');
+  HUB.bind.UP1 = { s: 's01', p: '1357' };                       // P1 은 이미 체크보드에 로그인된 기기
+  const P1 = page('UP1', 'P1', { hub: true, name: '예전이름' }), P2 = page('UP2', 'P2', { hub: true });
+  await sleep(120);
+  ok(await waitFor(() => P1.Duel._state().hubState === 'on' && P1.store('gb_name') === '가람'), '이미 로그인된 기기: 저절로 연결, 대결 이름 = 체크보드 이름');
+  ok(await waitFor(() => (getAt('duel/lobby/UP1') || {}).hs === 's01'), '접속 표시에 체크보드 번호(hs)');
+  $(P2, 'duel').click();
+  ok(await waitFor(() => $(P2, 'duName') && $(P2, 'duLink2')), '연결 안 한 기기: 이름 쓰기 화면에 [🔗 체크보드로 연결]');
+  $(P2, 'duLink2').click();
+  ok(await waitFor(() => P2.document.querySelector('[data-sid="s02"]') && !P2.document.querySelector('[data-sid="s05"]')), '체크보드 명단(전학생 빼고)에서 이름 고르기');
+  P2.document.querySelector('[data-sid="s02"]').click(); await waitFor(() => $(P2, 'duPin'));
+  $(P2, 'duPin').value = '1111'; $(P2, 'duPinOk').click();
+  ok(await waitFor(() => /비밀번호가 달라요/.test(text(P2))), '틀린 비밀번호는 거절');
+  $(P2, 'duPin').value = '2468'; $(P2, 'duPinOk').click();
+  ok(await waitFor(() => P2.Duel._state().hubSid === 's02' && $(P2, 'duMake') && /체크보드와 연결됨/.test(text(P2))), '맞는 비밀번호 → 연결되고 대결 홈');
+  dump(P2, 'du-class');
+  $(P1, 'duel').click();
+  const rowOf = (w, sid) => { const b = w.document.querySelector('[data-cs="' + sid + '"]'); return b ? b.closest('.du-row') : null; };
+  ok(await waitFor(() => rowOf(P1, 's04') && rowOf(P1, 's02') && rowOf(P1, 's03') && !rowOf(P1, 's01')), '우리 반 명단 전체가 목록에(나는 빼고)');
+  ok(/라온/.test(rowOf(P1, 's04').textContent) && /새싹/.test(rowOf(P1, 's04').textContent) && /0승 0패/.test(rowOf(P1, 's04').textContent) && /체크보드로 알림/.test(rowOf(P1, 's04').textContent), '골든벨을 안 연 친구도 이름·등급·전적·점수·[대결 신청] (체크보드로 알림)');
+  ok(await waitFor(() => /대결 기다리는 중/.test(rowOf(P1, 's02').textContent)), '골든벨 대결 홈에 있는 친구는 "대결 기다리는 중"');
+  rowOf(P1, 's04').querySelector('button').click();
+  ok(await waitFor(() => HUB.duelcall.s04 && HUB.duelcall.s04.from === 's01' && /라온 님에게/.test(text(P1)) && /체크보드/.test(text(P1))), '[대결 신청] → 체크보드 duelcall 에 신청이 적히고 기다리는 화면');
+  const hcode = HUB.duelcall.s04.code;
+  ok(getAt('duel/rooms/' + hcode + '/st') === 'wait', '골든벨에 대결 방이 만들어짐 (' + hcode + ')');
+  HUB.duelcall.s04.st = 'ok'; hfire();                          // 라온이 체크보드 화면에서 [받기]
+  ok(await waitFor(() => /친구가 받았어요/.test(text(P1))), '체크보드에서 받으면 "받았어요! 들어오는 중…"');
+  HUB.bind.UP4 = { s: 's04', p: '4680' };
+  const P4 = page('UP4', 'P4', { hub: true, search: '?duel=' + hcode });   // 체크보드가 새 창으로 연 골든벨
+  ok(await waitFor(() => getAt('duel/rooms/' + hcode + '/st') === 'play' && getAt('duel/rooms/' + hcode + '/guest/n') === '라온', 6000), '?duel= 로 열린 골든벨이 이름을 묻지 않고 바로 들어가 시작 (이름 = 체크보드 이름)');
+  ok(P4.location.search === '', '주소의 ?duel= 은 지움(새로 고쳐도 다시 안 들어감)');
+  ok(await waitFor(() => !HUB.duelcall.s04), '시작하면 체크보드 신청은 지워짐');
+  await waitFor(() => $(P4, 'duLeave') && P4.document.getElementById('duBar'));
+  $(P4, 'duLeave').click();
+  ok(await waitFor(() => /이겼어요/.test(text(P1))), '대결이 끝까지 감(라온 기권 → 가람 승)');
+  await sleep(100);
+  ok(getAt('duel/rec/UP1').hs === 's01', '전적에 체크보드 번호(hs)가 남음');
+  ok(await waitFor(() => rowOf(P4, 's01') && /1승 0패/.test(rowOf(P4, 's01').textContent) && /3점/.test(rowOf(P4, 's01').textContent)), '다른 친구 목록에서 가람의 전적·점수가 체크보드 번호로 이어짐');
+  $(P1, 'duAgain').click();
+  // 골든벨 안에 있는 친구(체크보드 연결) → 골든벨 화면에도 알림 → [다음에]
+  await waitFor(() => rowOf(P1, 's02'));
+  rowOf(P1, 's02').querySelector('button').click();
+  ok(await waitFor(() => $(P2, 'duPop') && /가람/.test($(P2, 'duPop').textContent) && /1승 0패/.test($(P2, 'duPop').textContent)), '체크보드로 보낸 신청이 골든벨에 있는 친구 화면에도 알림 창');
+  $(P2, 'duDec').click();
+  ok(await waitFor(() => $(P1, 'duMake') && /다음에/.test($(P1, 'toast').textContent)), '[다음에] → 신청한 쪽은 안내 후 대결 홈');
+  ok(!HUB.duelcall.s02, '거절한 신청은 지워짐');
+  // 다시 신청 → 이번엔 골든벨 화면에서 [받기]
+  await waitFor(() => rowOf(P1, 's02')); rowOf(P1, 's02').querySelector('button').click();
+  ok(await waitFor(() => $(P2, 'duAcc')), '다시 알림');
+  $(P2, 'duAcc').click();
+  ok(await waitFor(() => { const r = getAt('duel/rooms'); return r && Object.values(r).some((x) => x.st === 'play' && x.host.uid === 'UP1' && x.guest && x.guest.uid === 'UP2'); }), '골든벨 화면에서 받아도 바로 시작');
+  // 체크보드 연결 끊기
+  await waitFor(() => $(P2, 'duLeave') && P2.document.getElementById('duBar')); $(P2, 'duLeave').click();
+  await waitFor(() => $(P2, 'duUnlink'));
+  $(P2, 'duUnlink').click();
+  ok(await waitFor(() => $(P2, 'duLink') && !HUB.bind.UP2), '[연결 끊기] → 체크보드 로그아웃, 다시 [연결하기]');
+
+  console.log('⑥ 등급');
   const g = A.Duel.gradeOf;
   ok(g(0)[2] === '새싹' && g(10)[2] === '도전자' && g(59)[2] === '실력자' && g(160)[2] === '골든벨 왕', '대결 점수 → 등급');
 
