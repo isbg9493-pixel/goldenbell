@@ -84,4 +84,27 @@
 .du-end .du-vs { margin: 12px 0; }
 .du-gain { color: var(--ok); font-weight: 900; }
 .du-up { font-family: Jua, sans-serif; font-size: 24px; color: var(--gold); }
+/* 👫 친구 목록 · 🔔 대결 신청 알림 창 (2026-12-18) */
+.du-h4 { margin: 14px 0 8px; font-size: 18px; } .du-h4 .muted { font-size: 14px; font-weight: 400; }
+.du-tip { font-size: 14px; margin: 8px 0 0; }
+.du-online { margin: 0 0 10px; color: var(--ok); font-weight: 800; } .du-online:empty { display: none; }
+.du-f { padding: 6px 10px 6px 6px; }
+.du-f.busy { opacity: .6; }
+.du-av { flex: none; width: 48px; } .du-av .av, .du-av svg { width: 48px; height: auto; display: block; }
+.du-fi { flex: 1 1 0; min-width: 0; }
+.du-fr { font-size: 14px; color: var(--sub); line-height: 1.5; } .du-fr b { color: #fff; }
+.du-gchip { display: inline-block; padding: 1px 8px; border-radius: 99px; background: rgba(255,213,74,.18); color: var(--gold); font-weight: 800; }
+.du-st { font-size: 13px; margin-top: 2px; color: var(--sub); } .du-st.st-lobby { color: var(--ok); }
+.du-row .btn[disabled] { opacity: .7; }
+@media (max-width: 560px) { .du-f .btn { padding: 10px 10px; font-size: 15px; } .du-av { width: 40px; } .du-av svg { width: 40px; } }
+.du-code.small span { width: 44px; height: 56px; font-size: 32px; }
+.du-waiting { font-weight: 800; color: var(--gold); }
+.du-pop { position: fixed; inset: 0; z-index: 900; background: rgba(5,10,30,.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.du-pop-box { width: min(380px, 100%); background: #16224d; border: 3px solid var(--gold); border-radius: 22px; padding: 16px 18px 18px; text-align: center; box-shadow: 0 0 0 6px rgba(255,213,74,.18), 0 20px 50px rgba(0,0,0,.5); }
+.du-pop-box .av, .du-pop-box > svg { width: 110px; height: auto; display: block; margin: 0 auto; }
+.du-pop-box h2 { margin: 6px 0 4px; font-family: Jua, sans-serif; font-weight: 400; color: var(--gold); font-size: 28px; }
+.du-pop-who { margin: 0; font-size: 22px; } .du-pop-rec { margin: 6px 0 10px; }
+.du-pop-box .pr-row .btn { flex: 1; font-size: 20px; }
+.du-pop-box .pr-row .btn.gold { animation: duPulse 1s ease-in-out infinite; }
+@keyframes duPulse { 50% { transform: scale(1.06); } }
 @media (max-width: 560px) { .du-code span { width: 54px; height: 68px; font-size: 40px; } .du-count { font-size: 96px; } .du-score { font-size: 15px; } .du-score b { font-size: 22px; } .du-me .av { width: 76px; } }

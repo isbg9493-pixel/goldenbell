@@ -19,7 +19,7 @@
     Bank.load(p.custom, p.alts);
     ALL = Bank.all().filter(function (q) { return q.use; });
     EXTRA = Object.keys(p.custom).filter(function (k) { return p.custom[k] && p.custom[k].use !== false && !p.custom[k].del; }).length;
-    if (!P || P.over) home();
+    if ((!P || P.over) && !(window.Duel && Duel.busy())) home();   // 대결 화면에 있으면 건드리지 않는다
   }).catch(function (e) { console.warn('[practice] 선생님 문제 없이 기본 문제로', e); });
   var DPT = { 하: 1, 중: 2, 상: 3 };
   var SET = store('gb_pr_set') || { mode: 'bell', n: 10, timer: true, subs: null, g: 'm' };
@@ -60,7 +60,7 @@
       '<div style="text-align:center">' + bellSVG(110) + '</div><h1 class="pr-title">골든벨 혼자 연습</h1>' +
       (EXTRA ? '<p class="pr-best">📚 선생님이 연 문제 ' + EXTRA + '개도 함께 나와요</p>' : '') +
       '<p class="pr-best">🏆 내 최고 기록 — 골든벨 <b>' + b.bell + '</b>문제 연속 · 연습 <b>' + b.prac + '</b>점</p>' +
-      '<div class="pr-card du-entry"><h3>⚔️ 친구와 1대1 대결</h3><p class="muted" style="margin:0 0 10px">같은 문제 7개를 동시에 풀어 겨뤄요. 전적과 등급이 쌓여요!</p><button class="btn gold pr-go" id="duel">⚔️ 1대1 대결 하러 가기</button></div>' +
+      '<div class="pr-card du-entry"><h3>⚔️ 친구와 1대1 대결</h3><p class="muted" style="margin:0 0 10px">같은 문제 7개를 동시에 풀어 겨뤄요. 전적과 등급이 쌓여요!</p><p class="du-online" id="duOnline">' + esc(window.Duel ? Duel.online() : '') + '</p><button class="btn gold pr-go" id="duel">⚔️ 1대1 대결 하러 가기</button></div>' +
       (noteList().length ? '<div class="pr-card"><h3>📝 오답 공책 <span class="muted" style="font-size:15px">' + noteList().length + '문제</span></h3><p class="muted" style="margin:0 0 10px">전에 틀렸던 문제만 모아서 다시 풀어요. 맞히면 공책에서 지워져요.</p><button class="btn pr-go" id="note">📝 틀렸던 문제 다시 풀기</button></div>' : '') +
       '<div class="pr-card"><h3>① 어떻게 할까요?</h3><div class="pr-opts">' +
         opt('mode', 'bell', '🔔 골든벨 (틀리면 끝)') + opt('mode', 'prac', '📚 연습 (끝까지)') + '</div></div>' +
@@ -173,7 +173,8 @@
     $('home').onclick = home;
   }
 
-  /* ⚔️ 1대1 대결(duel.js)이 쓰는 문: 처음 화면으로 · 고른 범위의 문제 · 설정 */
-  window.PR = { home: home, pool: function () { return ALL.filter(function (q) { return !SET.subs || SET.subs[subKey(q)] !== false; }); }, set: SET };
+  /* ⚔️ 1대1 대결(duel.js)이 쓰는 문: 처음 화면으로 · 고른 범위의 문제 · 설정 · 지금 푸는 중인지 · 풀던 판 멈추기(대결 신청을 받았을 때) */
+  window.PR = { home: home, playing: function () { return !!(P && !P.over); }, stop: function () { stopTimer(); if (P) P.over = true; }, pool: function () { return ALL.filter(function (q) { return !SET.subs || SET.subs[subKey(q)] !== false; }); }, set: SET };
   home();
+  if (window.Duel) Duel.boot();   // 친구 목록에 내가 보이고, 어느 화면에서든 대결 신청 알림을 받는다
 })();

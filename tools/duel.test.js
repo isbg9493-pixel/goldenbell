@@ -91,7 +91,7 @@ const waitFor = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now
   ok(await waitFor(() => A.document.querySelector('.du-code')), '방을 만들면 4자리 코드가 크게 보임');
   const code = Object.keys(getAt('duel/rooms'))[0];
   ok(/^\d{4}$/.test(code) && getAt('duel/rooms/' + code + '/qs').length === 7, '방에 문제 7개가 들어 있음 (' + code + ')');
-  ok(!getAt('duel/lobby/UA'), '방에 들어가면 대기실 명단에서 빠짐');
+  ok(getAt('duel/lobby/UA').st === 'duel', '방에 들어가면 친구 목록에 "대결 중"으로 보임');
   dump(A, 'du-wait');
   $(B, 'duCode').value = '0000'; $(B, 'duJoin').click(); await sleep(60);
   ok(/없거나/.test(text(B)), '없는 코드는 안내만');
@@ -139,9 +139,11 @@ const waitFor = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now
   $(A, 'duAgain').click(); $(B, 'duAgain').click();
   ok(await waitFor(() => $(A, 'duMake') && /1승 0패/.test(text(A)) && /0승 1패/.test(text(B))), '대결 홈에 내 전적이 보임');
   ok(await waitFor(() => /우리 반 대결 순위/.test(text(A)) && /1 가람/.test(A.document.querySelector('.du-top').textContent)), '우리 반 대결 순위에 전적이 나옴');
-  ok(await waitFor(() => A.document.querySelector('[data-ch="UB"]')), '대기실의 친구 옆에 [대결 신청]');
+  ok(await waitFor(() => A.document.querySelector('[data-ch="UB"]')), '친구 목록의 친구 옆에 [대결 신청]');
+  ok(await waitFor(() => { const r = A.document.querySelector('[data-ch="UB"]').closest('.du-row'); return /0승 1패/.test(r.textContent) && /새싹/.test(r.textContent) && /대결 기다리는 중/.test(r.textContent); }), '친구 목록에 등급·전적·상태가 보임');
+  dump(A, 'du-friends');
   A.document.querySelector('[data-ch="UB"]').click();
-  ok(await waitFor(() => $(B, 'duAcc')), 'B 화면에 "대결을 신청했어요" 알림');
+  ok(await waitFor(() => $(B, 'duAcc') && B.document.getElementById('duPop')), 'B 화면에 대결 신청 알림 창');
   dump(B, 'du-invite');
   $(B, 'duAcc').click();
   ok(await waitFor(() => { const r = getAt('duel/rooms'); return r && Object.values(r).some(x => x.st === 'play' && x.host.uid === 'UA' && x.guest && x.guest.uid === 'UB'); }), '받으면 바로 대결 시작');
@@ -154,7 +156,42 @@ const waitFor = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now
   ok(getAt('duel/rec/UA').w === 2, 'A 2승');
   ok(getAt('duel/rooms/' + code2 + '/forfeit') === 'UB', '기권 기록');
 
-  console.log('④ 등급');
+  console.log('④ 혼자 연습 중에도 알림 · 다음에 · 시간 초과 · 대결 중 친구');
+  $(A, 'duAgain').click(); await waitFor(() => $(A, 'duMake'));
+  $(B, 'duBack').click(); await waitFor(() => $(B, 'go'));
+  ok(await waitFor(() => (getAt('duel/lobby/UB') || {}).st === 'practice'), '혼자 연습으로 돌아가도 친구 목록에 남음 (연습 중)');
+  ok(await waitFor(() => /혼자 연습 중/.test((A.document.querySelector('[data-ch="UB"]') || { closest: () => ({ textContent: '' }) }).closest('.du-row').textContent)), 'A 목록에 B 가 "혼자 연습 중"');
+  ok(await waitFor(() => /친구 \d+명/.test(($(B, 'duOnline') || {}).textContent || '')), '혼자 연습 처음 화면에 접속한 친구 수');
+  $(B, 'go').click(); await waitFor(() => B.document.querySelector('.pr-q'));
+  A.document.querySelector('[data-ch="UB"]').click();
+  ok(await waitFor(() => $(B, 'duPop') && B.document.querySelector('.pr-q')), '연습 문제를 풀던 중에도 알림 창이 뜸');
+  dump(B, 'du-invite-practice');
+  $(B, 'duDec').click();
+  ok(await waitFor(() => $(A, 'duMake') && /다음에/.test($(A, 'toast').textContent)), '[다음에]를 누르면 신청한 쪽은 안내를 보고 대결 홈으로');
+  ok(!getAt('duel/invite/UB') && !Object.values(getAt('duel/rooms') || {}).some(r => r.st === 'wait'), '거절한 신청·방은 지워짐');
+  ok(B.document.querySelector('.pr-q') && !$(B, 'duPop'), 'B 는 풀던 연습을 그대로 이어 감');
+  // 받기: 풀던 연습을 멈추고 대결로
+  await waitFor(() => A.document.querySelector('[data-ch="UB"]'));
+  A.document.querySelector('[data-ch="UB"]').click();
+  await waitFor(() => $(B, 'duAcc')); $(B, 'duAcc').click();
+  ok(await waitFor(() => B.document.getElementById('duBar') || B.document.querySelector('.du-count')), '연습 중에 받아도 바로 대결 화면');
+  ok(!B.PR.playing(), '풀던 연습은 멈춤');
+  // C 가 대결 중인 B 에게 신청 → 목록에서 막힘, 억지로 보내도 'busy' 로 돌아옴
+  C.PR.home(); await sleep(20); $(C, 'duel').click();
+  ok(await waitFor(() => { const b = C.document.querySelector('[data-ch="UB"]'); return b && b.disabled; }), '대결 중인 친구의 [대결 신청]은 눌리지 않음');
+  const D = page('UD', 'D'); D.store('gb_name', '4 라온'); await sleep(60); D.PR.home(); await sleep(20); $(D, 'duel').click(); await waitFor(() => $(D, 'duMake'));
+  // 시간 초과: D → C 신청, C 는 아무것도 안 누름
+  await waitFor(() => D.document.querySelector('[data-ch="UC"]'));
+  D.document.querySelector('[data-ch="UC"]').click();
+  ok(await waitFor(() => $(C, 'duPop')), 'C 에게 알림');
+  ok(await waitFor(() => $(D, 'duMake') && /답하지 않았어요/.test($(D, 'toast').textContent) && !$(C, 'duPop'), 3000), '시간이 지나면 신청이 취소되고 알림 창도 닫힘');
+  // 바쁨: B(대결 중)에게 억지 신청
+  await D.FB.set('duel/rooms/7777', { created: Date.now(), st: 'wait', host: { uid: 'UD', n: '4 라온', g: 'm', p: 0 }, qs: [{ type: 'OX', q: 'x', a: 'O' }] });
+  await D.FB.set('duel/invite/UB', { from: 'UD', n: '4 라온', code: '7777', at: Date.now() });
+  ok(await waitFor(() => getAt('duel/rooms/7777/no') === 'busy' && !getAt('duel/invite/UB')), '대결 중인 친구에게 온 신청은 "대결 중"으로 돌려보냄');
+  ok(!$(B, 'duPop'), '대결 중에는 알림 창이 뜨지 않음');
+
+  console.log('⑤ 등급');
   const g = A.Duel.gradeOf;
   ok(g(0)[2] === '새싹' && g(10)[2] === '도전자' && g(59)[2] === '실력자' && g(160)[2] === '골든벨 왕', '대결 점수 → 등급');
 
