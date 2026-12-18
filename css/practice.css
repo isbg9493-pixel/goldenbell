@@ -107,6 +107,10 @@
 .du-pop-box .pr-row .btn { flex: 1; font-size: 20px; }
 .du-pop-box .pr-row .btn.gold { animation: duPulse 1s ease-in-out infinite; }
 @keyframes duPulse { 50% { transform: scale(1.06); } }
+/* 📚 대결 문제 범위 (2026-12-18) */
+.du-range-now { line-height: 1.6; }
+.du-range-now .du-small { margin-left: 6px; }
+.du-pop-rg { margin: 4px 0 10px; font-size: 15px; color: var(--gold); }
 /* 🔗 체크보드 연결 (2026-12-18) */
 .du-link { margin: 4px 0 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,213,74,.1); border: 1px dashed rgba(255,213,74,.5); line-height: 1.5; }
 .du-link .pr-go { margin-top: 10px; }

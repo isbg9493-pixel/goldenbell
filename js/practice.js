@@ -85,7 +85,7 @@
       };
     });
     $('go').onclick = start;
-    $('duel').onclick = function () { SFX.unlock(); Duel.home(); };
+    $('duel').onclick = function () { SFX.unlock(); Duel.home({ range: true }); };   // 대결 들어가면 문제 범위부터 고른다
     if ($('note')) $('note').onclick = function () { start(shuffle(noteList()).slice(0, 20), true); };
   }
   function save() { store('gb_pr_set', SET); }
@@ -173,8 +173,9 @@
     $('home').onclick = home;
   }
 
-  /* ⚔️ 1대1 대결(duel.js)이 쓰는 문: 처음 화면으로 · 고른 범위의 문제 · 설정 · 지금 푸는 중인지 · 풀던 판 멈추기(대결 신청을 받았을 때) */
-  window.PR = { home: home, playing: function () { return !!(P && !P.over); }, stop: function () { stopTimer(); if (P) P.over = true; }, pool: function () { return ALL.filter(function (q) { return !SET.subs || SET.subs[subKey(q)] !== false; }); }, set: SET };
+  /* ⚔️ 1대1 대결(duel.js)이 쓰는 문: 처음 화면으로 · 고른 범위의 문제 · 설정 · 지금 푸는 중인지 · 풀던 판 멈추기(대결 신청을 받았을 때)
+     · 범위 고르기 재료(groups·subLabel·save — 대결 들어갈 때 범위부터 고르는 화면이 같은 SET.subs 를 쓴다) */
+  window.PR = { home: home, groups: groups, subLabel: subLabel, save: save, playing: function () { return !!(P && !P.over); }, stop: function () { stopTimer(); if (P) P.over = true; }, pool: function () { return ALL.filter(function (q) { return !SET.subs || SET.subs[subKey(q)] !== false; }); }, set: SET };
   home();
   if (window.Duel) Duel.boot();   // 친구 목록에 내가 보이고, 어느 화면에서든 대결 신청 알림을 받는다
 })();

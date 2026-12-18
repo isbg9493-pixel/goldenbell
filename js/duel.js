@@ -9,6 +9,8 @@
  *      · 신청은 체크보드 duelcall/{친구 sid} 에 적혀서(wonri-engine bank-client callSend), 친구가 **체크보드 학생 화면**에 있든
  *        골든벨 혼자 연습에 있든 알림 창이 뜬다. 체크보드에서 [받기] → 골든벨이 새 창으로 열려 ?duel=방코드 로 바로 들어옴
  *      · 연결 안 한 기기는 예전처럼: 혼자 연습을 열어 둔 친구만 목록에, 골든벨 안에서만 알림
+ *  - 📚 문제 범위: 대결에 들어가면 범위부터 고른다(혼자 연습과 같은 칸). 신청한 사람(방 만든 사람)의 범위에서 7개, 쉬운 것부터.
+ *    범위 글(rg)을 방·신청에 실어 대결 홈·대기 화면·알림 창(골든벨·체크보드)에 보여 준다
  *  - 점수: 맞히면 100점 + 빨리 낼수록 최대 50점. 7문제 합계가 높은 쪽이 이김(같으면 무승부)
  *  - 전적(승·패·무)과 등급: 이기면 +3, 비기면 +2, 져도 +1 (끝까지 한 것에 주는 점수) → 등급 GRADES
  *
@@ -263,6 +265,7 @@ var Duel = (function () {
       '<h2>⚔️ 대결 신청이 왔어요!</h2>' +
       '<p class="du-pop-who"><b>' + esc(v.n || '친구') + '</b> 님</p>' +
       '<p class="du-pop-rec">' + gradeHtml(v.p) + ' <b>' + recText(v) + '</b> · ' + (v.p || 0) + '점</p>' +
+      (v.rg ? '<p class="du-pop-rg">📚 문제: ' + esc(String(v.rg).slice(0, 40)) + ' · ' + N_Q + '문제</p>' : '') +
       (playing ? '<p class="muted" style="margin:4px 0">받으면 지금 풀던 연습은 끝나요.</p>' : '') +
       '<div class="pr-bar"><i id="duPopBar" style="width:100%"></i></div>' +
       '<div class="pr-row"><button class="btn gold" id="duAcc">⚔️ 받기</button><button class="btn ghost" id="duDec">다음에</button></div></div>';
@@ -287,8 +290,56 @@ var Duel = (function () {
     if (!joined) home();
   }
 
-  /* ───────── 대결 홈: 내 전적 · 친구 목록(대결 신청) · 코드로 만나기 · 순위 ───────── */
-  function home() {
+  /* ───────── 📚 대결 문제 범위 (2026-12-18) ─────────
+     문제는 '신청한 사람(방 만든 사람)'이 고른 범위에서 7개가 쉬운 것부터 나온다. 범위는 혼자 연습과 같은 칸(PR.set.subs)을 쓴다.
+     대결에 들어가면 범위부터 고르고, 대결 홈·대기 화면·알림 창에 '어떤 문제가 나오는지'를 글로 보여 준다(rg). */
+  function rangeInfo() {
+    var G = PR.groups(), subs = PR.set.subs || {}, parts = [], units = 0, all = 0, q = 0;
+    G.forEach(function (g) {
+      var on = g.subs.filter(function (x) { return subs[x.key] !== false; });
+      all += g.subs.length; units += on.length;
+      on.forEach(function (x) { q += x.n; });
+      if (!on.length) return;
+      if (on.length === g.subs.length) parts.push(g.name + ' 전체');
+      else on.forEach(function (x) { parts.push(PR.subLabel(x)); });
+    });
+    var text = !units ? '고른 범위 없음' : units === all ? '모든 과목·단원' : parts.length <= 2 ? parts.join(', ') : parts.slice(0, 2).join(', ') + ' 외 ' + (parts.length - 2) + '개';
+    return { text: text.length > 40 ? text.slice(0, 39) + '…' : text, units: units, q: q };
+  }
+  function rangeScreen(next) {
+    view = 'range';
+    var G = PR.groups(), subs = PR.set.subs || (PR.set.subs = {});
+    var draw = function () {
+      var R = rangeInfo(), ok = R.q >= 3;
+      app('<h1 class="pr-title">⚔️ 1대1 대결</h1>' +
+        '<div class="pr-card"><h3>📚 먼저 대결 문제 범위를 골라요</h3>' +
+        '<p class="muted" style="margin:0 0 6px">내가 대결을 <b>신청하거나 방을 만들면</b> 이 범위에서 <b>' + N_Q + '문제</b>가 쉬운 것부터 나와요.<br>친구에게 신청을 <b>받으면</b> 친구가 고른 범위로 해요.</p>' +
+        G.map(function (g) {
+          return '<p class="muted" style="margin:10px 0 6px">' + esc(g.name) + ' <button class="btn ghost" style="padding:4px 10px;font-size:14px" data-all="' + esc(g.name) + '">모두 / 해제</button></p><div class="pr-sub">' +
+            g.subs.map(function (x) { return '<label><input type="checkbox" data-s="' + esc(x.key) + '"' + (subs[x.key] !== false ? ' checked' : '') + '> ' + esc(PR.subLabel(x)) + '<small>' + x.n + '문제</small></label>'; }).join('') + '</div>';
+        }).join('') + '</div>' +
+        '<div class="pr-card du-range-now"><b>📚 지금 범위</b> ' + esc(R.text) + ' <span class="muted">· 문제 ' + R.q + '개</span>' +
+          (ok ? '' : '<br><span style="color:var(--bad)">문제가 3개 넘게 있어야 해요. 범위를 더 골라 주세요.</span>') + '</div>' +
+        '<button class="btn gold pr-go" id="duRangeOk"' + (ok ? '' : ' disabled') + '>✅ 이 범위로 대결하러 가기</button>' +
+        '<div class="pr-row"><button class="btn ghost" id="duBack">← 혼자 연습으로</button></div>');
+      $('app').querySelectorAll('[data-s]').forEach(function (c) { c.onchange = function () { subs[c.dataset.s] = c.checked; PR.save(); draw(); }; });
+      $('app').querySelectorAll('[data-all]').forEach(function (bt) {
+        bt.onclick = function () {
+          var g = G.filter(function (x) { return x.name === bt.dataset.all; })[0]; if (!g) return;
+          var on = !g.subs.every(function (x) { return subs[x.key] !== false; });
+          g.subs.forEach(function (x) { subs[x.key] = on; }); PR.save(); SFX.tick(); draw();
+        };
+      });
+      $('duRangeOk').onclick = function () { PR.save(); SFX.tick(); next(); };
+      $('duBack').onclick = quitAll;
+    };
+    draw();
+  }
+
+  /* ───────── 대결 홈: 내 전적 · 문제 범위 · 친구 목록(대결 신청) · 코드로 만나기 · 순위 ───────── */
+  // opt.range: 혼자 연습에서 처음 들어올 때 — 문제 범위부터 고르게 한다(대결이 끝나고 돌아올 때는 바로 홈)
+  function home(opt) {
+    if (opt && opt.range && !pendingJoin) { stopRoom(); closePop(); return rangeScreen(function () { home(); }); }
     stopRoom(); view = 'home';
     if (!pendingJoin) app('<div class="pr-card pr-big"><p class="muted">대결을 준비하는 중…</p></div>');
     fbReady.then(function (FB) {
@@ -352,7 +403,7 @@ var Duel = (function () {
   }
   function drawHome() {
     var keep = $('duCode') ? $('duCode').value : '', focus = document.activeElement && document.activeElement.id === 'duCode';
-    var ng = nextGrade(rec.p), F = friendList();
+    var ng = nextGrade(rec.p), F = friendList(), RG = rangeInfo();
     var top = Object.keys(recs).map(function (u) { return Object.assign({ uid: u }, recs[u]); }).filter(function (x) { return (x.w || 0) + (x.l || 0) + (x.d || 0) > 0; })
       .sort(function (a, b) { return (b.p || 0) - (a.p || 0) || (b.w || 0) - (a.w || 0); }).slice(0, 10);
     var linkBox = hubState === 'on' ? '<p class="du-linked">🔗 체크보드와 연결됨 · <b>' + esc(me.n) + '</b> <button class="btn ghost du-small" id="duUnlink">연결 끊기</button></p>'
@@ -369,6 +420,9 @@ var Duel = (function () {
         '<div><div class="du-rec">' + gradeHtml(rec.p) + ' <b>' + recText(rec) + '</b></div>' +
         '<div class="muted">대결 점수 ' + (rec.p || 0) + '점' + (ng ? ' · ' + ng[1] + ' ' + ng[2] + '까지 ' + (ng[0] - (rec.p || 0)) + '점' : ' · 최고 등급!') + '</div>' +
         (hubState === 'on' ? '' : '<button class="btn ghost du-small" id="duRename">이름 바꾸기</button>') + '</div></div>' +
+      '<div class="pr-card du-range-now"><b>📚 내 대결 문제</b> ' + esc(RG.text) + ' <span class="muted">· ' + N_Q + '문제 · 쉬운 것부터</span>' +
+        '<button class="btn ghost du-small" id="duRange">범위 바꾸기</button>' +
+        '<br><span class="muted" style="font-size:14px">내가 신청하거나 방을 만들면 이 범위로, 친구 신청을 받으면 친구 범위로 해요.</span></div>' +
       '<div class="pr-card"><h3>① 친구와 만나기</h3>' + linkBox +
         '<h4 class="du-h4">👫 ' + (F.cls.length ? '우리 반 친구' : '친구 목록') + ' <span class="muted">' +
           (F.cls.length ? F.cls.length + '명 · 지금 골든벨 ' + F.cls.filter(function (x) { return x.st !== 'away'; }).length + '명' : F.loose.length + '명 접속 중') + '</span></h4>' + list +
@@ -378,12 +432,12 @@ var Duel = (function () {
         '<div class="pr-ans" style="margin-top:10px"><input id="duCode" inputmode="numeric" maxlength="4" placeholder="방 코드 4자리"><button class="btn" id="duJoin">들어가기</button></div>' +
         '<div class="err" id="duErr" style="color:var(--bad);min-height:22px;margin-top:6px"></div></div>' +
       (top.length ? '<div class="pr-card"><h3>🏆 우리 반 대결 순위</h3><ol class="du-top">' + top.map(function (x) { return '<li class="' + (x.uid === me.uid ? 'me' : '') + '"><span>' + gradeOf(x.p)[1] + ' ' + esc(x.n || '?') + '</span><span class="muted">' + recText(x) + ' · ' + (x.p || 0) + '점</span></li>'; }).join('') + '</ol></div>' : '') +
-      '<p class="muted" style="text-align:center;font-size:14px">문제는 신청한 사람(방을 만든 사람)이 혼자 연습에서 고른 범위에서 ' + N_Q + '개가 나와요.</p>' +
       '<div class="pr-row"><button class="btn ghost" id="duBack">← 혼자 연습으로</button></div>');
     if (keep) $('duCode').value = keep; if (focus) $('duCode').focus();
     $('duBack').onclick = quitAll;
     if ($('duRename')) $('duRename').onclick = function () { store('gb_name', ''); if (FBx && me) FBx.remove('duel/lobby/' + me.uid).catch(noop); me = null; askName(); };
     if ($('duLink')) $('duLink').onclick = linkScreen;
+    $('duRange').onclick = function () { rangeScreen(function () { home(); }); };
     if ($('duUnlink')) $('duUnlink').onclick = async function () {
       if (!(await AK.confirm('체크보드 연결을 끊을까요?\n다시 연결할 때 체크보드 비밀번호가 필요해요.'))) return;
       await hubLogout(); drawHome();
@@ -409,8 +463,8 @@ var Duel = (function () {
     SFX.unlock();
     if (inviteUid && lobby[inviteUid] && lobby[inviteUid].st === 'duel') return toast('그 친구는 지금 대결 중이에요. 조금 뒤에 신청해 주세요.');
     if (toSid) { var on = onlineOfSid(toSid); if (on && on.st === 'duel') return toast('그 친구는 지금 대결 중이에요. 조금 뒤에 신청해 주세요.'); }
-    var qs = pickQs();
-    if (qs.length < 3) return toast('혼자 연습에서 범위를 더 골라 주세요 (문제가 3개는 있어야 해요)');
+    var qs = pickQs(), rg = rangeInfo().text;
+    if (qs.length < 3) return toast('문제 범위를 더 골라 주세요 (문제가 3개는 있어야 해요)');
     try {
       var c = '';
       for (var k = 0; k < 8 && !c; k++) {
@@ -418,10 +472,10 @@ var Duel = (function () {
         if (!old || old.st === 'done' || FBx.now() - (old.created || 0) > ROOM_OLD) c = t;
       }
       if (!c) return toast('방을 만들지 못했어요. 다시 눌러 주세요.');
-      await FBx.set('duel/rooms/' + c, { created: FBx.ts(), st: 'wait', host: { uid: me.uid, n: me.n, g: me.g, p: rec.p || 0 }, qs: qs });
-      if (inviteUid) await FBx.set('duel/invite/' + inviteUid, { from: me.uid, n: me.n, g: me.g, w: rec.w || 0, l: rec.l || 0, d: rec.d || 0, p: rec.p || 0, code: c, at: FBx.ts() });
+      await FBx.set('duel/rooms/' + c, { created: FBx.ts(), st: 'wait', host: { uid: me.uid, n: me.n, g: me.g, p: rec.p || 0 }, qs: qs, rg: rg });
+      if (inviteUid) await FBx.set('duel/invite/' + inviteUid, { from: me.uid, n: me.n, g: me.g, w: rec.w || 0, l: rec.l || 0, d: rec.d || 0, p: rec.p || 0, code: c, rg: rg, at: FBx.ts() });
       if (toSid) {
-        var sent = hub && await hub.callSend(toSid, { n: me.n, g: me.g, code: c, w: rec.w, l: rec.l, d: rec.d, p: rec.p });
+        var sent = hub && await hub.callSend(toSid, { n: me.n, g: me.g, code: c, rg: rg, w: rec.w, l: rec.l, d: rec.d, p: rec.p });
         if (!sent) { toast('알림을 못 보냈어요. 방 코드를 친구에게 직접 알려 주세요.'); toSid = null; }
       }
       enter(c, inviteUid, toSid);
@@ -509,13 +563,14 @@ var Duel = (function () {
     var key = 'wait:' + (room.guest ? 1 : 0) + ':' + (enter.ok ? 1 : 0); if (key === lastKey) return; lastKey = key;
     var host = role() === 'host', inv = host && (enter.invited || enter.toSid);
     var codeBox = '<div class="du-code' + (inv ? ' small' : '') + '">' + code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>';
+    var rgLine = room.rg ? '<p class="du-pop-rg">📚 문제: ' + esc(String(room.rg)) + ' · ' + (room.qs || []).length + '문제</p>' : '';
     app('<div class="pr-card pr-big">' +
       (inv ? '<h2>⚔️ ' + esc(enter.invN || '친구') + ' 님에게<br>대결을 신청했어요</h2>' +
           (enter.ok ? '<p class="du-waiting">👍 친구가 받았어요! 골든벨로 들어오는 중…</p>'
             : '<p class="du-waiting">' + (enter.toSid ? '친구 화면(체크보드·골든벨)에 알림이 떴어요.' : '친구 화면에 알림이 떴어요.') + ' 받으면 바로 시작해요!</p>') +
           '<div class="pr-bar"><i id="duWaitBar" style="width:100%"></i></div><p class="muted"><b id="duWaitS">' + Math.ceil((enter.ok ? JOIN_MS() : INV_MS()) * fast() / 1000) + '</b>초 기다려요 · 이 코드로 들어와도 돼요</p>' + codeBox
         : host ? '<h2>친구에게 이 코드를 알려 주세요</h2>' + codeBox + '<p class="muted">친구는 "1대1 대결 → 🔢 코드로 만나기"에 이 숫자를 넣으면 돼요.</p>'
-        : '<h2>곧 시작해요!</h2><p class="muted">' + esc(room.host.n) + ' 님의 방이에요.</p>') +
+        : '<h2>곧 시작해요!</h2><p class="muted">' + esc(room.host.n) + ' 님의 방이에요.</p>') + rgLine +
       '<div class="pr-row"><button class="btn ghost" id="duLeave">' + (inv ? '신청 취소' : '나가기') + '</button></div></div>');
     $('duLeave').onclick = leave;
   }
@@ -561,7 +616,8 @@ var Duel = (function () {
     return '<div class="du-score"><span class="me">' + esc(me.n) + ' <b>' + (t[me.uid] || 0) + '</b></span><span class="vs">VS</span><span><b>' + (t[o.uid] || 0) + '</b> ' + esc(o.n) + '</span></div>';
   }
   function drawCount(i, n) {
-    app(scoreBar() + '<div class="pr-card pr-big"><p class="muted">' + (i + 1) + ' / ' + room.qs.length + ' 번째 문제</p><div class="du-count pop">' + Math.max(1, n) + '</div></div>');
+    app(scoreBar() + '<div class="pr-card pr-big"><p class="muted">' + (i + 1) + ' / ' + room.qs.length + ' 번째 문제</p><div class="du-count pop">' + Math.max(1, n) + '</div>' +
+      (i === 0 && room.rg ? '<p class="du-pop-rg">📚 ' + esc(String(room.rg)) + '</p>' : '') + '</div>');
     if (n <= 3) SFX.tick();
   }
   function drawQ(i, mine, his) {
