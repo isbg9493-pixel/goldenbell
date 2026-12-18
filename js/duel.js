@@ -308,28 +308,17 @@ var Duel = (function () {
   }
   function rangeScreen(next) {
     view = 'range';
-    var G = PR.groups(), subs = PR.set.subs || (PR.set.subs = {});
     var draw = function () {
       var R = rangeInfo(), ok = R.q >= 3;
       app('<h1 class="pr-title">⚔️ 1대1 대결</h1>' +
         '<div class="pr-card"><h3>📚 먼저 대결 문제 범위를 골라요</h3>' +
-        '<p class="muted" style="margin:0 0 6px">내가 대결을 <b>신청하거나 방을 만들면</b> 이 범위에서 <b>' + N_Q + '문제</b>가 쉬운 것부터 나와요.<br>친구에게 신청을 <b>받으면</b> 친구가 고른 범위로 해요.</p>' +
-        G.map(function (g) {
-          return '<p class="muted" style="margin:10px 0 6px">' + esc(g.name) + ' <button class="btn ghost" style="padding:4px 10px;font-size:14px" data-all="' + esc(g.name) + '">모두 / 해제</button></p><div class="pr-sub">' +
-            g.subs.map(function (x) { return '<label><input type="checkbox" data-s="' + esc(x.key) + '"' + (subs[x.key] !== false ? ' checked' : '') + '> ' + esc(PR.subLabel(x)) + '<small>' + x.n + '문제</small></label>'; }).join('') + '</div>';
-        }).join('') + '</div>' +
+        '<p class="muted" style="margin:0 0 10px">내가 대결을 <b>신청하거나 방을 만들면</b> 이 범위에서 <b>' + N_Q + '문제</b>가 쉬운 것부터 나와요.<br>친구에게 신청을 <b>받으면</b> 친구가 고른 범위로 해요. 과목을 누르면 단원이 펼쳐져요.</p>' +
+        PR.rangeHtml() + '</div>' +
         '<div class="pr-card du-range-now"><b>📚 지금 범위</b> ' + esc(R.text) + ' <span class="muted">· 문제 ' + R.q + '개</span>' +
           (ok ? '' : '<br><span style="color:var(--bad)">문제가 3개 넘게 있어야 해요. 범위를 더 골라 주세요.</span>') + '</div>' +
         '<button class="btn gold pr-go" id="duRangeOk"' + (ok ? '' : ' disabled') + '>✅ 이 범위로 대결하러 가기</button>' +
         '<div class="pr-row"><button class="btn ghost" id="duBack">← 혼자 연습으로</button></div>');
-      $('app').querySelectorAll('[data-s]').forEach(function (c) { c.onchange = function () { subs[c.dataset.s] = c.checked; PR.save(); draw(); }; });
-      $('app').querySelectorAll('[data-all]').forEach(function (bt) {
-        bt.onclick = function () {
-          var g = G.filter(function (x) { return x.name === bt.dataset.all; })[0]; if (!g) return;
-          var on = !g.subs.every(function (x) { return subs[x.key] !== false; });
-          g.subs.forEach(function (x) { subs[x.key] = on; }); PR.save(); SFX.tick(); draw();
-        };
-      });
+      PR.rangeBind($('app'), draw);
       $('duRangeOk').onclick = function () { PR.save(); SFX.tick(); next(); };
       $('duBack').onclick = quitAll;
     };

@@ -113,9 +113,17 @@ const waitFor = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now
   console.log('② 대결: 방 만들기 → 코드로 들어가기 → 7문제 → 승패·전적');
   A.store('gb_name', '1 가람'); B.store('gb_name', '2 나래');
   A.PR.home(); B.PR.home(); await sleep(30);
+  // 📂 범위는 과목마다 접혀 있다
+  dump(A, 'pr-home');
+  ok([...A.document.querySelectorAll('details.pr-grp')].length >= 1 && ![...A.document.querySelectorAll('details.pr-grp')].some((d) => d.open), '혼자 연습 범위: 과목마다 접혀 있음');
   // 📚 대결에 들어가면 문제 범위부터
   $(A, 'duel').click();
   ok(await waitFor(() => $(A, 'duRangeOk') && /먼저 대결 문제 범위를 골라요/.test(text(A)) && /지금 범위/.test(text(A))), '대결에 들어가면 문제 범위 고르는 화면부터');
+  ok(![...A.document.querySelectorAll('details.pr-grp')].some((d) => d.open), '대결 범위도 과목마다 접혀 있음');
+  { const d0 = A.document.querySelector('details.pr-grp'); d0.open = true; d0.dispatchEvent(new A.Event('toggle'));
+    const gb = d0.querySelector('[data-all]'); gb.click(); await sleep(30);
+    ok(A.document.querySelector('details.pr-grp').open && /고르지 않음/.test(A.document.querySelector('details.pr-grp summary').textContent), '[모두 해제]를 눌러도 펼친 과목은 그대로, 접힌 줄에 "고르지 않음"');
+    A.document.querySelector('details.pr-grp [data-all]').click(); await sleep(30); }
   dump(A, 'du-range');
   const boxes = [...A.document.querySelectorAll('[data-s]')];
   boxes.forEach((c) => { c.checked = false; c.dispatchEvent(new A.Event('change')); });
@@ -240,6 +248,17 @@ const waitFor = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now
   await D.FB.set('duel/invite/UB', { from: 'UD', n: '4 라온', code: '7777', at: Date.now() });
   ok(await waitFor(() => getAt('duel/rooms/7777/no') === 'busy' && !getAt('duel/invite/UB')), '대결 중인 친구에게 온 신청은 "대결 중"으로 돌려보냄');
   ok(!$(B, 'duPop'), '대결 중에는 알림 창이 뜨지 않음');
+
+  console.log('④-2 🙈 선생님이 숨긴 과목·단원');
+  {
+    const g0 = A.PR.groups()[0], k1 = g0.subs[0].key, gLast = A.PR.groups().slice(-1)[0].name;
+    setAt('practice', { hide: k1 + '\n' + gLast, at: Date.now() }); fire();
+    const H1 = page('UH1', 'H1'); await sleep(150);
+    const names = H1.PR.groups().map((g) => g.name), keys = [].concat(...H1.PR.groups().map((g) => g.subs.map((x) => x.key)));
+    ok(!keys.includes(k1) && !names.includes(gLast) && names.length >= 1, '숨긴 단원·과목은 혼자 연습 범위에 안 보임');
+    ok(!H1.PR.pool().some((q) => (q.subj + (q.cat ? ' · ' + q.cat : '')) === gLast), '숨긴 과목 문제는 대결 문제(pool)에도 안 나옴');
+    setAt('practice', null); fire();
+  }
 
   console.log('⑤ 🔗 체크보드(MKL) 연결: 우리 반 명단 · 골든벨 밖 친구에게 신청 · 체크보드에서 받기 → ?duel= 로 바로 입장');
   HUB.bind.UP1 = { s: 's01', p: '1357' };                       // P1 은 이미 체크보드에 로그인된 기기

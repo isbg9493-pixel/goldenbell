@@ -107,6 +107,17 @@
 .du-pop-box .pr-row .btn { flex: 1; font-size: 20px; }
 .du-pop-box .pr-row .btn.gold { animation: duPulse 1s ease-in-out infinite; }
 @keyframes duPulse { 50% { transform: scale(1.06); } }
+/* 📂 범위: 과목마다 접어 두기 (2026-12-18) */
+.pr-grp { margin: 8px 0; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.pr-grp > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 14px; cursor: pointer; flex-wrap: wrap; }
+.pr-grp > summary::-webkit-details-marker { display: none; }
+.pr-grp > summary::before { content: '▸'; color: var(--gold); transition: transform .15s; }
+.pr-grp[open] > summary::before { transform: rotate(90deg); }
+.pr-gname { font-weight: 800; flex: 1 1 auto; min-width: 0; }
+.pr-gcount { font-size: 14px; color: var(--sub); }
+.pr-grp.some .pr-gcount { color: var(--ok); font-weight: 700; }
+.pr-gall { padding: 4px 10px !important; font-size: 13px !important; flex: none; }
+.pr-grp .pr-sub { padding: 0 10px 10px; }
 /* 📚 대결 문제 범위 (2026-12-18) */
 .du-range-now { line-height: 1.6; }
 .du-range-now .du-small { margin-left: 6px; }

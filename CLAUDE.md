@@ -48,7 +48,8 @@ hosts/{uid}                      이 기기가 입력한 비밀번호 → 규칙
 bank/custom/{ID}                 엑셀로 올리거나 한 문제씩 넣은 문제 (교사만). 기본 문제와 ID가 같으면 그 문제를 덮어씀(고치기·숨기기). {id, del:true} 는 '기본 문제 지움' 표시 → Bank.gone()
 bank/alts/{문제ID}               [정답 인정]에서 '다음부터도 인정'한 답 (쉼표 구분)
 bank/practiceOff                 true 면 혼자 연습에 선생님 문제를 열지 않음
-practice                         {custom, alts, at} 혼자 연습용 사본 — 누구나 읽기, 교사만 쓰기(진행 화면이 자동으로 맞춤)
+bank/practiceHide                🙈 혼자 연습·대결에서 숨길 범위(글 한 덩이, 줄마다 '과목 · 분류' = 과목 전체 / '과목 · 분류|소단원' = 그 단원). 문제은행 창 [🙈 연습에서 숨기기] 탭
+practice                         {custom, alts, hide, at} 혼자 연습용 사본 — 누구나 읽기, 교사만 쓰기(진행 화면이 자동으로 맞춤). 내 문제를 닫아도(practiceOff) 숨긴 범위가 있으면 {hide, at} 만 남긴다
 roomMeta/{방4자리}               {name, created, games, used, last}   목록은 교사만, 한 방은 누구나 읽기
 rooms/{방}/live                  진행 상태 (학생이 보는 것. 정답은 공개 뒤 rv에만)
 rooms/{방}/roster/{uid}          {n:이름, j:입장시각, g:'m'|'f' 캐릭터}   ← 학생이 자기 것만 씀
@@ -105,6 +106,8 @@ results/{방}/{게임번호}           결과기록 {date, mode, teamMode, total
 - 데이터: `duel/lobby/{uid}`(접속 표시, 끊기면 지움) · `duel/invite/{uid}`(받는 사람만 읽음) · `duel/rooms/{코드}` {created, st: wait|play|done, host, guest, qs[], cur{i,startAt}, ans/{uid}/{i}{a,ok,pts}, left, recd, forfeit, no}. 30분 지난 방·끝난 방 코드는 다시 쓴다.
 - 규칙(`database.rules.json` 의 `duel`): 전적은 내 것만·한 번에 한 판(+3점)까지만 늘어남, 방은 그 방의 두 사람만 씀(빈 대기 방에는 들어갈 수 있음). **채점은 각자 기기가 한다**(혼자 연습 문제는 정답이 원래 기기에 있음) → 마음먹으면 속일 수 있는 '재미용' 대결이다. MKL 은 주지 않는다.
 - 시험: `node tools/duel.test.js`(가짜 FB + 가짜 규칙, 혼자 연습 두 대): 오답 공책 · 코드 입장 · 7문제 · 승패·전적 · 규칙 거절 3종 · 친구 목록(전적·상태) · 대결 신청 알림(연습 중에도) · 받기/다음에/시간 초과/대결 중 · 중간에 나가기 · 등급. `window.__duelFast` 로 시간을 줄인다. 화면: `DUMP=/tmp/gbd node tools/duel.test.js`.
+- 📂 **범위는 과목마다 접어 둠**(2026-12-18, practice.js `rangeHtml`·`rangeBind` = `PR.rangeHtml/rangeBind`, 혼자 연습 ④·대결 범위 화면 같이 씀): 과목 줄(details) = 이름 · '✅ n / m 단원'(없으면 '고르지 않음') · [모두 고르기/해제](누를 때 펼쳐지지 않게 preventDefault). 과목을 누르면 단원 체크칸이 펼쳐지고, 펼친 과목은 이 화면에서만 기억(`OPEN`).
+- 🙈 **선생님이 숨긴 과목·단원**(2026-12-18): 진행 화면 [📚 문제은행] → [🙈 연습에서 숨기기] 탭(`importer.js renderHide/drawHide/saveHide/hideClear`, 과목마다 접힌 줄에 [🙈 과목 전체 숨기기] + 펼치면 단원 칸, 0.5초 모아 저장 → `bank/practiceHide` → reloadBank → syncPractice → `practice/hide`). 혼자 연습(`practice.js` `HIDE`·`shown`)은 그 과목·단원 문제를 **ALL 에서 빼서** 범위 목록·연습·⚔️ 대결 문제(pool)에 모두 안 나온다. 반 전체 골든벨 출제(대기실 범위)는 그대로. 과목 전체를 숨기면 나중에 생긴 단원도 숨는다. 규칙 변경 없음(bank·practice 는 원래 교사만 씀). sim: '🙈' 줄, duel.test ④-2.
 - 📝 **오답 공책**(`practice.js`, `gb_pr_note` = 문제 ID 최대 100개): 혼자 연습에서 틀린 문제가 쌓이고, 처음 화면 [틀렸던 문제 다시 풀기]로 최대 20개. 다시 풀어 맞히면 빠진다.
 - 탈락·관전 중인 학생 화면에 '지금 살아남은 친구 n명'을 보여 준다(문제·정답 공개 화면).
 

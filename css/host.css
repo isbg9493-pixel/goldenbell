@@ -282,3 +282,20 @@ details.sgrp:first-child>summary{margin-top:0}
   .mkltable td{padding:5px 4px;font-size:14px}
   .mkltable input{width:52px;font-size:16px}
 }
+
+/* 🙈 학생 혼자 연습·대결에서 숨길 과목·단원 (2026-12-18, 문제은행 창 네 번째 탭) */
+.hd-grp{margin:8px 0;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.hd-grp.some{border-color:rgba(255,213,74,.45)}
+.hd-grp.all{border-color:rgba(255,107,107,.6);background:rgba(255,107,107,.08)}
+.hd-grp>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;flex-wrap:wrap}
+.hd-grp>summary::-webkit-details-marker{display:none}
+.hd-grp>summary::before{content:'▸';color:var(--gold);transition:transform .15s}
+.hd-grp[open]>summary::before{transform:rotate(90deg)}
+.hd-gname{flex:1 1 auto;min-width:0}
+.modal .hd-gchk{margin:0;color:var(--ink);font-size:14px;display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.25)}
+.hd-gcount{font-size:14px}
+.hd-subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;padding:0 12px 12px}
+.modal .hd-sub{margin:0;color:var(--ink);font-size:15px;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2)}
+.modal .hd-sub.on{background:rgba(255,107,107,.15);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.35)}
+/* .modal input{width:100%} 이 체크칸까지 넓혀서 글자가 한 자씩 꺾였다 → 모달 안 체크칸은 제 크기로 */
+.modal input[type=checkbox]{width:20px;height:20px;flex:none;padding:0}

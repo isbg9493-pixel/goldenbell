@@ -188,6 +188,24 @@ const dump = (w, name) => {
   H.document.getElementById('blGone').checked = false; H.renderBankList();
   if (!H.Bank.get('1-1-003')) throw new Error('되살리기 실패');
   console.log('  restore built-in 1-1-003 ->', H.Bank.get('1-1-003').src);
+  // 🙈 학생 혼자 연습·대결에서 숨길 과목·단원 (2026-12-18)
+  H.Hd.wait = 0; H.bankTab('hide'); await sleep(80);
+  const hdG = [...H.document.querySelectorAll('details.hd-grp')];
+  if (!hdG.length || hdG.some(d => d.open)) throw new Error('숨기기 탭: 과목이 접혀 있어야 함');
+  const g0 = hdG[0].dataset.g, sub0 = H.document.querySelector('[data-hs^="' + g0 + '|"]');
+  sub0.checked = true; sub0.dispatchEvent(new H.Event('change')); await sleep(120);
+  if (getAt('bank/practiceHide') !== sub0.dataset.hs || getAt('practice/hide') !== sub0.dataset.hs) throw new Error('단원 숨기기 저장 실패: ' + getAt('bank/practiceHide') + ' / ' + getAt('practice/hide'));
+  const gchk = H.document.querySelector('[data-hg="' + g0 + '"]'); gchk.checked = true; gchk.dispatchEvent(new H.Event('change')); await sleep(120);
+  if (getAt('bank/practiceHide') !== g0 || getAt('practice/hide') !== g0) throw new Error('과목 전체 숨기기 저장 실패');
+  if (![...H.document.querySelectorAll('[data-hs^="' + g0 + '|"]')].every(c => c.checked && c.disabled)) throw new Error('과목 전체면 단원 칸이 모두 체크·잠김');
+  H.document.querySelector('details.hd-grp').open = true; dump(H, 'h-hide');
+  console.log('  hide tab:', txt(H, 'hdSum'));
+  await H.setPracticeOpen(false); await sleep(120);
+  if (getAt('practice/hide') !== g0 || getAt('practice/custom')) throw new Error('내 문제를 닫아도 숨긴 범위는 학생 쪽에 남아야 함');
+  await H.setPracticeOpen(true); await sleep(120);
+  H.Hd.set = {}; H.drawHide(); H.saveHide(); await sleep(120);
+  if (getAt('bank/practiceHide') || getAt('practice/hide')) throw new Error('모두 다시 보이기 실패');
+  console.log('  hide: 단원·과목 숨기기 → practice/hide, 내 문제 닫아도 유지, 모두 보이기 OK');
   // 새 과목(수학)으로 실제 게임
   await H.act('hostNewGame'); await sleep(60); await H.act('hostSetTeams', false, 0, false); await sleep(80);
   const det = [...H.document.querySelectorAll('details.sgrp')].map(d => d.dataset.g + (d.open ? '(열림)' : ''));

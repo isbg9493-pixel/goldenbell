@@ -44,12 +44,13 @@ function openBank(tab) {
 function closeBank() { $('bankModal').classList.add('hidden'); }
 function bankTab(t) {
   Imp.tab = t;
-  ['up', 'add', 'list'].forEach(function (x) {
+  ['up', 'add', 'list', 'hide'].forEach(function (x) {
     $('bt_' + x).classList.toggle('on', x === t);
     $('bp_' + x).classList.toggle('hidden', x !== t);
   });
   if (t === 'add') openAdd();
   if (t === 'list') renderBankList();
+  if (t === 'hide') renderHide();
 }
 /** 저장 뒤 문제은행 다시 읽기 (대기실이면 범위도 새로) */
 async function reloadBank() {
@@ -62,21 +63,98 @@ async function reloadBank() {
 
 /* ════════════ 🔔 혼자 연습에 내 문제 열기 ════════════
  * 학생 혼자 연습(practice.html)은 bank 를 못 읽는다(교사만) → 선생님 기기가 practice/{custom, alts} 에 사본을 둔다(누구나 읽기).
- * 문제를 올리거나 고칠 때마다(reloadBank)·로그인할 때 자동으로 맞춘다. bank/practiceOff = true 면 사본을 지운다.
+ * 문제를 올리거나 고칠 때마다(reloadBank)·로그인할 때 자동으로 맞춘다. bank/practiceOff = true 면 내 문제 사본을 지운다.
+ * 🙈 숨긴 범위(bank/practiceHide)는 내 문제를 닫아도 기본 문제에 적용돼야 하므로 practice/hide 로 늘 함께 보낸다(2026-12-18).
  * 주의: 연습에서 채점하려면 정답도 함께 가야 해서, 열어 둔 문제의 정답은 학생 기기에서도 볼 수 있다. */
 async function syncPractice(b) {
   try {
     var off = b.practiceOff === true;
     if ($('prOpen')) $('prOpen').checked = !off;
-    if (off) { await FB.remove('practice'); if ($('prState')) $('prState').textContent = '(닫힘)'; return; }
+    var hide = typeof b.practiceHide === 'string' && b.practiceHide ? b.practiceHide : null;
+    if (off) {
+      if (hide) await FB.set('practice', { hide: hide, at: FB.ts() }); else await FB.remove('practice');
+      if ($('prState')) $('prState').textContent = '(닫힘)'; return;
+    }
     var n = Object.keys(b.custom || {}).filter(function (k) { return b.custom[k] && b.custom[k].use !== false && !b.custom[k].del; }).length;
-    await FB.set('practice', { custom: b.custom || null, alts: b.alts || null, at: FB.ts() });
+    await FB.set('practice', { custom: b.custom || null, alts: b.alts || null, hide: hide, at: FB.ts() });
     if ($('prState')) $('prState').textContent = '(내 문제 ' + n + '개 열림)';
   } catch (e) { console.warn('[practice] 사본을 못 맞춤 — 규칙을 다시 게시해 주세요', e); if ($('prState')) $('prState').textContent = '⚠️ 보안 규칙을 다시 게시해 주세요'; }
 }
 async function setPracticeOpen(on) {
   if (on === false && !await AK.confirm('학생 혼자 연습에서 내가 올린 문제를 닫을까요?\n(기본 문제 257개는 계속 나와요)')) { $('prOpen').checked = true; return; }
   try { await FB.set('bank/practiceOff', on ? null : true); await reloadBank(); toast(on ? '혼자 연습에 내 문제도 열었어요.' : '혼자 연습에서 내 문제를 닫았어요.'); } catch (e) { err(e); }
+}
+
+/* ════════════ 🙈 학생 혼자 연습·⚔️ 대결에서 숨길 과목·단원 (2026-12-18) ════════════
+ * bank/practiceHide = 숨긴 칸을 줄마다 하나씩 적은 글('과목 · 분류' = 과목 전체, '과목 · 분류|소단원' = 그 단원만).
+ *   글 한 덩이로 두는 까닭: 과목·단원 이름에 Firebase 키로 못 쓰는 글자('.' 등)가 들어갈 수 있어서.
+ * 저장하면 reloadBank → syncPractice 가 practice/hide 로 학생 쪽에 보낸다. 반 전체 골든벨 출제(대기실 범위)는 건드리지 않는다.
+ * 과목 전체를 숨기면 나중에 그 과목에 새로 생긴 단원도 함께 숨는다. */
+var Hd = { set: {}, open: {}, t: 0 };
+var hdGk = function (q) { return q.subj + (q.cat ? ' · ' + q.cat : ''); };
+function hdGroups() {
+  var by = {};
+  Bank.all().filter(function (q) { return q.use; }).forEach(function (q) {
+    var gk = hdGk(q), g = by[gk] || (by[gk] = { name: gk, subs: {}, n: 0 });
+    g.n++; (g.subs[q.sub] = g.subs[q.sub] || { key: gk + '|' + q.sub, sub: q.sub, n: 0 }).n++;
+  });
+  return Object.keys(by).sort(function (a, b) { return a.localeCompare(b, 'ko', { numeric: true }); }).map(function (k) {
+    var g = by[k];
+    return { name: g.name, n: g.n, subs: Object.keys(g.subs).sort(function (a, b) { return a.localeCompare(b, 'ko', { numeric: true }); }).map(function (x) { return g.subs[x]; }) };
+  });
+}
+async function renderHide() {
+  $('hdList').innerHTML = '<p class="muted">불러오는 중…</p>';
+  var v = await FB.get('bank/practiceHide').catch(function () { return null; });
+  Hd.set = {};
+  String(v || '').split('\n').forEach(function (k) { if (k) Hd.set[k] = true; });
+  drawHide();
+}
+function drawHide() {
+  var G = hdGroups(), hiddenQ = 0, all = 0;
+  $('hdList').innerHTML = G.map(function (g) {
+    var gh = !!Hd.set[g.name], hs = g.subs.filter(function (x) { return gh || Hd.set[x.key]; }), hq = hs.reduce(function (a, x) { return a + x.n; }, 0);
+    hiddenQ += hq; all += g.n;
+    return '<details class="hd-grp' + (gh ? ' all' : hs.length ? ' some' : '') + '" data-g="' + esc(g.name) + '"' + (Hd.open[g.name] ? ' open' : '') + '>' +
+      '<summary><label class="hd-gchk" onclick="event.stopPropagation()"><input type="checkbox" data-hg="' + esc(g.name) + '"' + (gh ? ' checked' : '') + '> 🙈 과목 전체 숨기기</label>' +
+      '<b class="hd-gname">' + esc(g.name) + '</b><span class="muted hd-gcount">' +
+        (gh ? '과목 전체 숨김 · ' + g.n + '문제' : hs.length ? '숨긴 단원 ' + hs.length + ' / ' + g.subs.length + ' · 학생에게 ' + (g.n - hq) + '문제' : '모두 보임 · ' + g.n + '문제') + '</span></summary>' +
+      '<div class="hd-subs">' + g.subs.map(function (x) {
+        return '<label class="hd-sub' + (gh || Hd.set[x.key] ? ' on' : '') + '"><input type="checkbox" data-hs="' + esc(x.key) + '"' + (gh || Hd.set[x.key] ? ' checked' : '') + (gh ? ' disabled' : '') + '> ' +
+          esc(x.sub + (window.SUBNAME && SUBNAME[x.sub] ? ' ' + SUBNAME[x.sub] : '')) + ' <small class="muted">' + x.n + '문제</small></label>';
+      }).join('') + '</div></details>';
+  }).join('') || '<p class="muted">문제가 없어요.</p>';
+  var cnt = Object.keys(Hd.set).length;
+  $('hdSum').innerHTML = cnt ? '🙈 숨긴 문제 <b>' + hiddenQ + '</b>개 · 학생에게 보이는 문제 <b>' + (all - hiddenQ) + '</b>개' : '지금은 모두 보여요 · ' + all + '문제';
+  $('hdClear').classList.toggle('hidden', !cnt);
+  $('hdList').querySelectorAll('details.hd-grp').forEach(function (d) { d.addEventListener('toggle', function () { Hd.open[d.dataset.g] = d.open; }); });
+  $('hdList').querySelectorAll('[data-hg]').forEach(function (c) {
+    c.onchange = function () {
+      var g = c.dataset.hg;
+      if (c.checked) { Hd.set[g] = true; Object.keys(Hd.set).forEach(function (k) { if (k.indexOf(g + '|') === 0) delete Hd.set[k]; }); }   // 과목 전체면 단원 표시는 정리
+      else delete Hd.set[g];
+      drawHide(); saveHide();
+    };
+  });
+  $('hdList').querySelectorAll('[data-hs]').forEach(function (c) {
+    c.onchange = function () { if (c.checked) Hd.set[c.dataset.hs] = true; else delete Hd.set[c.dataset.hs]; drawHide(); saveHide(); };
+  });
+}
+// 여러 칸을 잇달아 누를 때 한 번만 저장하도록 0.5초 모아서
+function saveHide() {
+  clearTimeout(Hd.t);
+  Hd.t = setTimeout(async function () {
+    try {
+      var str = Object.keys(Hd.set).sort().join('\n');
+      await FB.set('bank/practiceHide', str || null);
+      await reloadBank();
+      toast(str ? '🙈 학생 혼자 연습·대결에서 숨겼어요.' : '👀 모두 다시 보이게 했어요.');
+    } catch (e) { err(e); }
+  }, Hd.wait == null ? 500 : Hd.wait);
+}
+async function hideClear() {
+  if (!await AK.confirm('숨긴 과목·단원을 모두 학생에게 다시 보이게 할까요?')) return;
+  Hd.set = {}; drawHide(); saveHide();
 }
 
 /* ════════════ 양식 내려받기 ════════════ */

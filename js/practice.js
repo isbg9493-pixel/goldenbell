@@ -2,7 +2,7 @@
  * 도전! 골든벨 — 혼자 연습 (practice.html)
  *
  * 방·Firebase 없이 기본 문제은행(data/questions.js)으로 혼자 푸는 모드. 체크보드 학생 화면의 '바로가기'에서 들어온다.
- *  - 범위: 과목·분류 → 소단원 고르기
+ *  - 범위: 과목·분류 → 소단원 고르기(과목마다 접어 둠, 누르면 펼침). 선생님이 숨긴 과목·소단원(practice/hide)은 아예 안 보인다
  *  - 모드: 🔔 골든벨(한 번 틀리면 끝, 몇 문제까지 버텼나) / 📚 연습(끝까지, 틀린 문제 다시 풀기)
  *  - 문제 수 10·20·30, 문제마다 시간 제한(선택 20초)
  *  - 기록(최고 기록)은 이 기기에만(localStorage 'gb_pr_best'). MKL·서버 저장 없음(연습이라 보상도 없다)
@@ -11,14 +11,21 @@
 'use strict';
 (function () {
   Bank.load(null, null);
-  var ALL = Bank.all().filter(function (q) { return q.use; });
+  var HIDE = {};   // 🙈 선생님이 숨긴 범위(practice/hide = '과목·분류' 또는 '과목·분류|소단원' 을 줄마다) — 혼자 연습·대결 모두에서 빠진다
+  var gkOf = function (q) { return q.subj + (q.cat ? ' · ' + q.cat : ''); };
+  var shown = function (q) { return q.use && !HIDE[gkOf(q)] && !HIDE[gkOf(q) + '|' + q.sub]; };
+  var ALL = Bank.all().filter(shown);
   var EXTRA = 0;   // 선생님이 연 문제 수
-  // Firebase 가 붙으면 선생님이 열어 둔 문제(practice/)를 합친다. 판을 하는 중이면 처음 화면으로 돌아갈 때 반영
+  // Firebase 가 붙으면 선생님이 열어 둔 문제(practice/custom)를 합치고 숨긴 범위(practice/hide)를 뺀다. 판을 하는 중이면 처음 화면으로 돌아갈 때 반영
   fbReady.then(function (FB) { return FB.get('practice'); }).then(function (p) {
-    if (!p || !p.custom) return;
-    Bank.load(p.custom, p.alts);
-    ALL = Bank.all().filter(function (q) { return q.use; });
-    EXTRA = Object.keys(p.custom).filter(function (k) { return p.custom[k] && p.custom[k].use !== false && !p.custom[k].del; }).length;
+    if (!p) return;
+    HIDE = {};
+    String(p.hide || '').split('\n').forEach(function (k) { if (k) HIDE[k] = true; });
+    if (p.custom) {
+      Bank.load(p.custom, p.alts);
+      EXTRA = Object.keys(p.custom).filter(function (k) { return p.custom[k] && p.custom[k].use !== false && !p.custom[k].del; }).length;
+    }
+    ALL = Bank.all().filter(shown);
     if ((!P || P.over) && !(window.Duel && Duel.busy())) home();   // 대결 화면에 있으면 건드리지 않는다
   }).catch(function (e) { console.warn('[practice] 선생님 문제 없이 기본 문제로', e); });
   var DPT = { 하: 1, 중: 2, 상: 3 };
@@ -30,6 +37,37 @@
   function noteList() { return NOTE.map(function (id) { return Bank.get(id); }).filter(function (q) { return q && q.use; }); }
   function noteAdd(id) { NOTE = NOTE.filter(function (x) { return x !== id; }); NOTE.push(id); if (NOTE.length > 100) NOTE = NOTE.slice(-100); store('gb_pr_note', NOTE); }
   function noteDel(id) { NOTE = NOTE.filter(function (x) { return x !== id; }); store('gb_pr_note', NOTE); }
+
+  /* 📂 범위 고르기 (2026-12-18): 과목마다 접어 두고(details), 과목을 누르면 소단원이 펼쳐진다.
+     접힌 줄에도 '골랐어요 n / m 단원'·[모두 고르기/해제]가 보인다. 펼친 과목은 이 화면에서만 기억(OPEN).
+     혼자 연습 ④ 범위와 ⚔️ 대결 범위 고르기 화면(duel.js)이 같이 쓴다 → PR.rangeHtml / PR.rangeBind */
+  var OPEN = {};
+  function rangeHtml() {
+    if (!SET.subs) SET.subs = {};
+    var G = groups();
+    if (!G.length) return '<p class="muted">고를 수 있는 문제가 없어요.</p>';
+    return G.map(function (g) {
+      var on = g.subs.filter(function (x) { return SET.subs[x.key] !== false; }).length, all = on === g.subs.length;
+      return '<details class="pr-grp' + (on ? ' some' : '') + '" data-g="' + esc(g.name) + '"' + (OPEN[g.name] ? ' open' : '') + '>' +
+        '<summary><span class="pr-gname">' + esc(g.name) + '</span><span class="pr-gcount">' + (on ? '✅ ' + on + ' / ' + g.subs.length + ' 단원' : '고르지 않음') + '</span>' +
+        '<button class="btn ghost pr-gall" data-all="' + esc(g.name) + '">' + (all ? '모두 해제' : '모두 고르기') + '</button></summary>' +
+        '<div class="pr-sub">' + g.subs.map(function (x) { return '<label><input type="checkbox" data-s="' + esc(x.key) + '"' + (SET.subs[x.key] !== false ? ' checked' : '') + '> ' + esc(subLabel(x)) + '<small>' + x.n + '문제</small></label>'; }).join('') + '</div></details>';
+    }).join('');
+  }
+  // after: 고른 것이 바뀐 뒤 다시 그리기(접힌 줄의 숫자를 고치려고)
+  function rangeBind(root, after) {
+    var G = groups();
+    root.querySelectorAll('details.pr-grp').forEach(function (d) { d.addEventListener('toggle', function () { OPEN[d.dataset.g] = d.open; }); });
+    root.querySelectorAll('[data-s]').forEach(function (c) { c.onchange = function () { SET.subs[c.dataset.s] = c.checked; save(); after(); }; });
+    root.querySelectorAll('[data-all]').forEach(function (bt) {
+      bt.onclick = function (e) {
+        e.preventDefault(); e.stopPropagation();   // 접힌 줄 안의 단추라서, 누를 때 과목이 펼쳐지거나 접히지 않게
+        var g = G.filter(function (x) { return x.name === bt.dataset.all; })[0]; if (!g) return;
+        var on = !g.subs.every(function (x) { return SET.subs[x.key] !== false; });
+        g.subs.forEach(function (x) { SET.subs[x.key] = on; }); save(); SFX.tick(); after();
+      };
+    });
+  }
 
   // 과목·분류 → 소단원 묶음
   function groups() {
@@ -45,14 +83,13 @@
       return { name: g.name, subs: Object.keys(g.subs).sort(function (a, b) { return a.localeCompare(b, 'ko', { numeric: true }); }).map(function (s) { return g.subs[s]; }) };
     });
   }
-  var subKey = function (q) { return q.subj + (q.cat ? ' · ' + q.cat : '') + '|' + q.sub; };
+  var subKey = function (q) { return gkOf(q) + '|' + q.sub; };
   var subLabel = function (s) { return s.sub + (SUBNAME && SUBNAME[s.sub] ? ' ' + SUBNAME[s.sub] : ''); };
   var best = function () { return store('gb_pr_best') || { bell: 0, prac: 0 }; };
 
   /* ---------- 시작 화면 ---------- */
   function home() {
     stopTimer();
-    var G = groups();
     if (!SET.subs) SET.subs = {};   // 정하지 않은 소단원(새 과목 포함)은 고른 것으로 본다
     var b = best();
     var opt = function (k, v, label) { return '<button data-k="' + k + '" data-v="' + v + '" class="' + (String(SET[k]) === String(v) ? 'on' : '') + '">' + label + '</button>'; };
@@ -67,23 +104,12 @@
       '<div class="pr-card"><h3>② 몇 문제?</h3><div class="pr-opts">' + opt('n', 10, '10문제') + opt('n', 20, '20문제') + opt('n', 30, '30문제') +
         opt('timer', true, '⏱ 시간 제한 (20초·단답 30초)') + opt('timer', false, '⏱ 시간 제한 없음') + '</div></div>' +
       '<div class="pr-card"><h3>③ 내 캐릭터</h3><div class="pr-opts">' + opt('g', 'm', '🧒 남학생') + opt('g', 'f', '👧 여학생') + '</div></div>' +
-      '<div class="pr-card"><h3>④ 범위 (소단원)</h3>' +
-        G.map(function (g) {
-          return '<p class="muted" style="margin:6px 0">' + esc(g.name) + ' <button class="btn ghost" style="padding:4px 10px;font-size:14px" data-all="' + esc(g.name) + '">모두 / 해제</button></p><div class="pr-sub">' +
-            g.subs.map(function (s) { return '<label><input type="checkbox" data-s="' + esc(s.key) + '"' + (SET.subs[s.key] !== false ? ' checked' : '') + '> ' + esc(subLabel(s)) + '<small>' + s.n + '문제</small></label>'; }).join('') + '</div>';
-        }).join('') +
+      '<div class="pr-card"><h3>④ 범위 <span class="muted" style="font-size:15px">과목을 누르면 단원이 펼쳐져요</span></h3>' + rangeHtml() +
       '</div><button class="btn gold pr-go" id="go">시작! 🔔</button>';
     $('app').querySelectorAll('.pr-opts button').forEach(function (bt) {
       bt.onclick = function () { var v = bt.dataset.v; SET[bt.dataset.k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v; SFX.tick(); save(); home(); };
     });
-    $('app').querySelectorAll('[data-s]').forEach(function (c) { c.onchange = function () { SET.subs[c.dataset.s] = c.checked; save(); }; });
-    $('app').querySelectorAll('[data-all]').forEach(function (bt) {
-      bt.onclick = function () {
-        var g = G.find(function (x) { return x.name === bt.dataset.all; }); if (!g) return;
-        var on = !g.subs.every(function (s) { return SET.subs[s.key] !== false; });
-        g.subs.forEach(function (s) { SET.subs[s.key] = on; }); save(); home();
-      };
-    });
+    rangeBind($('app'), home);
     $('go').onclick = start;
     $('duel').onclick = function () { SFX.unlock(); Duel.home({ range: true }); };   // 대결 들어가면 문제 범위부터 고른다
     if ($('note')) $('note').onclick = function () { start(shuffle(noteList()).slice(0, 20), true); };
@@ -175,7 +201,7 @@
 
   /* ⚔️ 1대1 대결(duel.js)이 쓰는 문: 처음 화면으로 · 고른 범위의 문제 · 설정 · 지금 푸는 중인지 · 풀던 판 멈추기(대결 신청을 받았을 때)
      · 범위 고르기 재료(groups·subLabel·save — 대결 들어갈 때 범위부터 고르는 화면이 같은 SET.subs 를 쓴다) */
-  window.PR = { home: home, groups: groups, subLabel: subLabel, save: save, playing: function () { return !!(P && !P.over); }, stop: function () { stopTimer(); if (P) P.over = true; }, pool: function () { return ALL.filter(function (q) { return !SET.subs || SET.subs[subKey(q)] !== false; }); }, set: SET };
+  window.PR = { home: home, groups: groups, subLabel: subLabel, save: save, rangeHtml: rangeHtml, rangeBind: rangeBind, playing: function () { return !!(P && !P.over); }, stop: function () { stopTimer(); if (P) P.over = true; }, pool: function () { return ALL.filter(function (q) { return !SET.subs || SET.subs[subKey(q)] !== false; }); }, set: SET };
   home();
   if (window.Duel) Duel.boot();   // 친구 목록에 내가 보이고, 어느 화면에서든 대결 신청 알림을 받는다
 })();
