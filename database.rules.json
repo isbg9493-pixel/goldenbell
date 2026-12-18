@@ -100,6 +100,18 @@
           ".write": "auth != null && (auth.uid === $uid || !newData.exists() || newData.child('from').val() === auth.uid)"
         }
       },
+      "party": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!data.exists() || data.child('st').val() === 'done' || data.child('created').val() < now - 1800000 || data.child('players/' + auth.uid).exists())",
+          "players": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('st').val() === 'wait'",
+              ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 12)"
+            }
+          }
+        }
+      },
       "rooms": {
         "$code": {
           ".read": "auth != null",
@@ -109,7 +121,7 @@
     },
     "_rv": {
       "$v": {
-        ".read": "$v === 'r20261213a'",
+        ".read": "$v === 'r20261218a'",
         ".write": false
       }
     }

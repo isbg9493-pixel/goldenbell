@@ -25,6 +25,11 @@ function canWrite(uid, p, v) {
   }
   if (s[1] === 'lobby') return s[2] === uid;
   if (s[1] === 'invite') return s[2] === uid || v == null || (s.length === 3 && v.from === uid);
+  if (s[1] === 'party') {
+    const r = getAt('duel/party/' + s[2]);
+    if (!r || r.st === 'done' || (r.players && r.players[uid])) return true;
+    return s[3] === 'players' && s[4] === uid && s.length === 5 && r.st === 'wait';
+  }
   if (s[1] === 'rooms') { const r = getAt('duel/rooms/' + s[2]); return !r || r.st === 'done' || (r.host && r.host.uid === uid) || (r.guest && r.guest.uid === uid) || (r.st === 'wait' && !r.guest); }
   return false;
 }
@@ -319,6 +324,90 @@ const waitFor = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now
   await waitFor(() => $(P2, 'duUnlink'));
   $(P2, 'duUnlink').click();
   ok(await waitFor(() => $(P2, 'duLink') && !HUB.bind.UP2), '[연결 끊기] → 체크보드 로그아웃, 다시 [연결하기]');
+
+
+  console.log('⑦ 👥 여럿이 대결: 개인전 · 토너먼트(관전)');
+  {
+    const names = ['가온', '나비', '다래', '라희', '마루'];
+    const Q = names.map((n, k) => page('UQ' + (k + 1), 'Q' + (k + 1), { name: (k + 1) + ' ' + n }));
+    await sleep(120);
+    for (const w of Q.slice(0, 4)) { await goDuel(w); await waitFor(() => $(w, 'duMake')); }
+    ok(Q[0].document.querySelector('[data-party="all"]') && Q[0].document.querySelector('[data-party="cup"]'), '대결 홈에 [🏃 개인전 방]·[🏆 토너먼트 방]');
+    Q[0].document.querySelector('[data-party="all"]').click();
+    ok(await waitFor(() => Q[0].document.querySelector('.du-code') && /개인전 방/.test(text(Q[0]))), '개인전 방을 만들면 코드가 크게');
+    const pc = Object.keys(getAt('duel/party')).find((c) => getAt('duel/party/' + c).mode === 'all');
+    ok(/^\d{4}$/.test(pc) && getAt('duel/party/' + pc + '/qs').length === 7, '개인전 방에 문제 7개 (' + pc + ')');
+    ok($(Q[0], 'paStart').disabled && /2명 더/.test(text(Q[0])), '혼자면 [시작하기]가 잠김 (3명부터)');
+    const joinCode = async (w, c) => { $(w, 'duCode').value = c; $(w, 'duJoin').click(); };
+    await joinCode(Q[1], pc); await joinCode(Q[2], pc);
+    ok(await waitFor(() => /3명/.test(text(Q[0])) && !$(Q[0], 'paStart').disabled && /다래/.test(text(Q[0]))), '같은 코드 칸으로 들어오면 대기실에 모두 보이고 [시작하기]가 열림');
+    ok(!$(Q[1], 'paStart') && /방장이 시작하면/.test(text(Q[1])), '방장이 아니면 시작 단추 대신 안내');
+    dump(Q[0], 'pa-wait');
+    let threw = false; try { await Q[4].FB.set('duel/party/' + pc + '/cur', { i: 5 }); } catch (e) { threw = true; }
+    ok(threw, '방에 없는 사람은 방을 고칠 수 없음 (규칙)');
+    $(Q[0], 'paStart').click();
+    ok(await waitFor(() => getAt('duel/party/' + pc + '/st') === 'play'), '시작!');
+    await goDuel(Q[4]); await waitFor(() => $(Q[4], 'duCode')); await joinCode(Q[4], pc);
+    ok(await waitFor(() => /이미 시작/.test(text(Q[4]) + $(Q[4], 'toast').textContent)) && !getAt('duel/party/' + pc + '/players/UQ5'), '시작한 방에는 못 들어감');
+    const qsP = getAt('duel/party/' + pc + '/qs');
+    const ansP = (w, q, good) => { const a = good ? right(q) : wrong(q); if (q.type === '단답') { $(w, 'paAns').value = a; $(w, 'paSend').click(); } else w.document.querySelector('[data-a="' + a + '"]').click(); };
+    for (let i = 0; i < 7; i++) {
+      const q = qsP[i];
+      ok(await waitFor(() => (getAt('duel/party/' + pc + '/cur') || {}).i === i && Q.slice(0, 3).every((w) => $(w, 'paBar'))), (i + 1) + '번 문제가 세 화면에 뜸');
+      if (i === 0) dump(Q[0], 'pa-q');
+      ansP(Q[0], q, true); ansP(Q[1], q, false); ansP(Q[2], q, i < 6);
+      ok(await waitFor(() => /정답/.test(text(Q[0])) && Q[0].document.querySelector('.pa-vs')), '  → 모두 내면 정답 공개 (세 명의 답판)');
+      if (i === 0) { dump(Q[0], 'pa-reveal'); ok(Q[0].document.querySelectorAll('.pa-vs .du-side').length === 3, '정답 공개에 세 명 모두'); }
+    }
+    ok(await waitFor(() => getAt('duel/party/' + pc + '/st') === 'done' && /1등이에요/.test(text(Q[0])) && /3등이에요/.test(text(Q[1]))), '끝나면 순위 (가온 1등 · 나비 3등)');
+    dump(Q[0], 'pa-end');
+    await sleep(100);
+    ok(getAt('duel/rec/UQ1').w === 1 && getAt('duel/rec/UQ1').p === 3 && getAt('duel/rec/UQ2').l === 1 && getAt('duel/rec/UQ3').p === 1, '전적: 1등 = 승(+3), 나머지 = 패(+1)');
+
+    console.log('  🏆 토너먼트 (4명 · 대진표 · 관전)');
+    for (const w of Q.slice(0, 4)) { if ($(w, 'paAgain')) $(w, 'paAgain').click(); else { w.Duel.home(); } }
+    await waitFor(() => Q.slice(0, 4).every((w) => $(w, 'duMake')));
+    Q[0].document.querySelector('[data-party="cup"]').click();
+    await waitFor(() => $(Q[0], 'paStart'));
+    const cc = Object.keys(getAt('duel/party')).find((c) => getAt('duel/party/' + c).mode === 'cup' && getAt('duel/party/' + c).st === 'wait');
+    for (const w of Q.slice(1, 4)) await joinCode(w, cc);
+    ok(await waitFor(() => /4명/.test(text(Q[0]))), '토너먼트 대기실에 4명');
+    $(Q[0], 'paStart').click();
+    ok(await waitFor(() => getAt('duel/party/' + cc + '/st') === 'play' && getAt('duel/party/' + cc + '/seeds').length === 4), '시작하면 대진표(4자리)');
+    const byUid = { UQ1: Q[0], UQ2: Q[1], UQ3: Q[2], UQ4: Q[3] };
+    let matches = 0, sawWatch = false, guard = 0;
+    while (getAt('duel/party/' + cc + '/st') === 'play' && guard++ < 40) {
+      const cur = getAt('duel/party/' + cc + '/cur'); if (!cur) break;
+      const A1 = byUid[cur.a], B1 = byUid[cur.b];
+      if (!(await waitFor(() => A1.document.querySelector('.pr-q') && B1.document.querySelector('.pr-q') && (getAt('duel/party/' + cc + '/cur') || {}).i === cur.i && (getAt('duel/party/' + cc + '/cur') || {}).k === cur.k))) { ok(false, '경기 화면이 뜸'); break; }
+      if (cur.i === 0) matches++;
+      const watcher = Object.keys(byUid).find((u) => u !== cur.a && u !== cur.b && !(getAt('duel/party/' + cc + '/left') || {})[u]);
+      if (watcher && !sawWatch && await waitFor(() => byUid[watcher].document.querySelector('.pr-q'))) {
+        const W = byUid[watcher];
+        sawWatch = /관전 중/.test(text(W)) && [...W.document.querySelectorAll('[data-a]')].every((b) => b.disabled) && !$(W, 'paAns');
+        dump(W, 'pa-watch');
+        ok(sawWatch, '내 차례가 아니면 관전: 같은 문제가 보이고 누를 수 없음');
+        ok(W.document.querySelector('.pa-cup .pa-m.now'), '관전 화면에 대진표와 지금 경기 표시');
+      }
+      const qt = A1.document.querySelector('.pr-q').textContent, all = getAt('duel/party/' + cc + '/qs');
+      const q = all.find((x) => qt.startsWith(x.q)) || all[0];
+      const aWin = cur.a < cur.b;   // 번호가 작은 사람이 이기게
+      ansP(A1, q, aWin); ansP(B1, q, !aWin);
+      await waitFor(() => { const c2 = getAt('duel/party/' + cc + '/cur'); return !c2 || c2.k !== cur.k || c2.i !== cur.i || getAt('duel/party/' + cc + '/st') === 'done'; }, 5000);
+    }
+    ok(matches === 3, '4명 토너먼트 = 3경기 (준결승 2 · 결승 1) (' + matches + ')');
+    ok(await waitFor(() => getAt('duel/party/' + cc + '/st') === 'done' && /우승했어요/.test(text(Q[0]))), '번호가 가장 작은 가온이 우승');
+    dump(Q[0], 'pa-cup-end');
+    await sleep(100);
+    ok(getAt('duel/rec/UQ1').w === 2 && getAt('duel/rec/UQ4').l === 1 && getAt('duel/rec/UQ2').l === 2, '우승 = 승, 나머지 = 패로 전적');
+
+    console.log('  🧮 대진표 계산');
+    const br = Q[0].Party._bracket(['a', 'b', 'c', ''], {});
+    ok(br.length === 2 && br[0][1].w === 'c' && br[0][1].bye, '3명이면 한 명은 부전승');
+    ok(Q[0].Party._next(['a', 'b', 'c', ''], {}).k === 0 && Q[0].Party._next(['a', 'b', 'c', ''], { 0: 'a' }).a === 'a', '첫 경기 → 이긴 사람이 부전승한 사람과 결승');
+    const s8 = ['p1', 'p5', 'p2', '', 'p3', '', 'p4', ''];
+    ok(Q[0].Party._bracket(s8, {})[0].filter((m) => m.bye).length === 3, '5명이면 부전승이 세 짝에 하나씩 나뉨');
+  }
 
   console.log('⑥ 등급');
   const g = A.Duel.gradeOf;

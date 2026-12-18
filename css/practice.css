@@ -201,3 +201,46 @@
   .pr-home .pr-sub { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .du-home .du-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 }
+
+/* 👥 여럿이 대결 (party.js, 2026-12-18) */
+.pa-make { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,.18); }
+.pa-make > b { grid-column: 1 / -1; font-size: 15px; }
+.pa-make .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; }
+.pa-make .btn small { font-size: 12px; color: var(--sub); font-weight: 400; }
+.pa-ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }
+.pa-p { width: 92px; text-align: center; font-weight: 700; font-size: 14px; }
+.pr-big .pa-p .av { width: 80px; display: block; margin: 0 auto; }
+.pa-p.me span { color: var(--gold); }
+.pa-p span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-rank { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pa-rank span { padding: 6px 12px; border-radius: 99px; background: rgba(0,0,0,.3); font-size: 14px; }
+.pa-rank span.me { outline: 2px solid var(--gold); }
+.pa-rank b { font-family: Jua, sans-serif; font-weight: 400; color: var(--gold); margin-left: 4px; }
+.pa-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-family: Jua, sans-serif; font-size: 18px; }
+.pa-watch { padding: 3px 12px; border-radius: 99px; background: #3b5bdb; font-size: 14px; }
+.du-score span.me b { text-decoration: underline; }
+.pa-match { font-family: Jua, sans-serif; font-size: 26px; margin: 4px 0; }
+.pa-who { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.pa-who span { padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.25); font-size: 13px; color: var(--sub); }
+.pa-who span.done { background: rgba(64,192,87,.25); color: #fff; }
+.pa-vs { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.pa-vs.n2 { grid-template-columns: 1fr 1fr; }
+.pa-vs .du-side .av, .pa-vs .du-side svg { width: min(110px, 26vw); }
+.pa-vs .du-side.me { box-shadow: 0 0 0 2px var(--gold) inset; }
+.pa-cup .pa-rounds { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.pa-round { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; min-width: 130px; }
+.pa-round > b { font-size: 13px; color: var(--sub); }
+.pa-m { display: grid; border-radius: 10px; background: rgba(0,0,0,.25); overflow: hidden; font-size: 14px; }
+.pa-m span { padding: 5px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-m span + span { border-top: 1px solid rgba(255,255,255,.1); }
+.pa-m span.w { font-weight: 800; color: var(--gold); }
+.pa-m.now { outline: 2px solid var(--gold); animation: paNow 1.2s ease-in-out infinite; }
+@keyframes paNow { 50% { outline-color: transparent; } }
+.pa-final { list-style: none; padding: 0; margin: 12px auto; display: grid; gap: 6px; max-width: 520px; text-align: left; }
+.pa-final li { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 14px; background: rgba(0,0,0,.25); }
+.pa-final li.me { outline: 2px solid var(--gold); }
+.pr-big .pa-final .av { width: 46px; flex: none; }
+.pa-final .md { width: 40px; text-align: center; font-size: 22px; flex: none; }
+.pa-final .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.pa-final b { font-family: Jua, sans-serif; font-weight: 400; color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .pa-m.now { animation: none; } }

@@ -1153,7 +1153,7 @@ function toggleMute() { SFX.setMute(!SFX.isMuted()); $('muteBtn').textContent = 
 $('loginBell').innerHTML = bellSVG(150);
 $('stageBtn').textContent = stageOn() ? '🏷 이름표로' : '🧑‍🎓 캐릭터로';
 /* 🛡️ 보안 규칙 도우미 (js/rules-card.js): 최신인지 확인 + 규칙 복사 + Firebase 규칙 화면 바로가기. 규칙을 바꾸면 RULES_VER 와 database.rules.json 의 _rv 를 함께 올린다 */
-var RULES_VER = 'r20261213a';
+var RULES_VER = 'r20261218a';
 function rulesCard(el) { if (window.RulesCard && window.FB) RulesCard.mount({ ver: RULES_VER, projectId: FB.projectId, dbURL: FB.dbURL, card: el || null, get: function (p) { return FB.get(p); } }); }
 fbReady.then(async function () {
   rulesCard(null);

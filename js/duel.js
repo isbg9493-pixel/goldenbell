@@ -417,8 +417,11 @@ var Duel = (function () {
         '<h4 class="du-h4">👫 ' + (F.cls.length ? '우리 반 친구' : '친구 목록') + ' <span class="muted">' +
           (F.cls.length ? F.cls.length + '명 · 지금 골든벨 ' + F.cls.filter(function (x) { return x.st !== 'away'; }).length + '명' : F.loose.length + '명 접속 중') + '</span></h4>' + list + '</div>' +
         '<div class="pr-card du-a-code"><h3>🔢 코드로 만나기</h3>' +
-        '<p class="muted" style="margin:0 0 10px">방을 만들어 코드를 알려 주거나, 친구가 알려 준 코드를 넣어요.</p>' +
-        '<button class="btn pr-go" id="duMake">🚪 방 만들기</button>' +
+        '<p class="muted" style="margin:0 0 10px">방을 만들어 코드를 알려 주거나, 친구가 알려 준 코드를 넣어요. 1대1·여럿이 방 모두 같은 칸에 넣어요.</p>' +
+        '<button class="btn pr-go" id="duMake">🚪 1대1 방 만들기</button>' +
+        '<div class="pa-make"><b>👥 여럿이 (' + Party.MIN + '~' + Party.MAX + '명)</b>' +
+          '<button class="btn" data-party="all">🏃 개인전 방<small>같은 문제를 다 같이</small></button>' +
+          '<button class="btn" data-party="cup">🏆 토너먼트 방<small>1대1로 올라가기 · 관전</small></button></div>' +
         '<div class="pr-ans" style="margin-top:10px"><input id="duCode" inputmode="numeric" maxlength="4" placeholder="방 코드 4자리"><button class="btn" id="duJoin">들어가기</button></div>' +
         '<div class="err" id="duErr" style="color:var(--bad);min-height:22px;margin-top:6px"></div></div>' +
       (top.length ? '<div class="pr-card du-a-top"><h3>🏆 우리 반 대결 순위</h3><ol class="du-top">' + top.map(function (x) { return '<li class="' + (x.uid === me.uid ? 'me' : '') + '"><span>' + gradeOf(x.p)[1] + ' ' + esc(x.n || '?') + '</span><span class="muted">' + recText(x) + ' · ' + (x.p || 0) + '점</span></li>'; }).join('') + '</ol></div>' : '') +
@@ -433,6 +436,7 @@ var Duel = (function () {
       await hubLogout(); drawHome();
     };
     $('duMake').onclick = function () { makeRoom(null); };
+    $('app').querySelectorAll('[data-party]').forEach(function (b) { b.onclick = function () { Party.make(b.dataset.party); }; });
     $('duJoin').onclick = function () { joinRoom($('duCode').value); };
     $('duCode').onkeydown = function (e) { if (e.key === 'Enter') joinRoom($('duCode').value); };
     $('app').querySelectorAll('[data-ch]').forEach(function (b) { b.onclick = function () { makeRoom(b.dataset.ch); }; });
@@ -440,10 +444,11 @@ var Duel = (function () {
   }
 
   /* ───────── 방 만들기 · 들어가기 ───────── */
-  function pickQs() {
+  // n 개(기본 7) — 👥 토너먼트는 경기마다 다른 문제가 필요해서 더 많이 뽑는다(모자라면 돌려 씀)
+  function pickQs(n) {
     var pool = PR.pool().slice(), DPT = { 하: 1, 중: 2, 상: 3 };
     for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
-    return pool.slice(0, N_Q).sort(function (a, b) { return (DPT[a.diff] || 2) - (DPT[b.diff] || 2); }).map(function (q) {
+    return pool.slice(0, n || N_Q).sort(function (a, b) { return (DPT[a.diff] || 2) - (DPT[b.diff] || 2); }).map(function (q) {
       return { type: q.type, q: q.q, ch: q.type === '객관식' ? q.ch : [], a: q.a, alts: q.alts || [], exp: q.exp || '', diff: q.diff, img: q.img || '', subj: q.subj || '', sub: q.sub || '' };
     });
   }
@@ -478,6 +483,7 @@ var Duel = (function () {
     if (c.length !== 4) return err('방 코드 4자리를 써 주세요.');
     try {
       var r = await FBx.get('duel/rooms/' + c);
+      if (!r && window.Party) { var pj = await Party.join(c); if (pj === true) return true; if (pj) return err(pj === 'full' ? '방이 꽉 찼어요.' : '이미 시작한 방이에요.'); }
       if (!r || r.st !== 'wait' || FBx.now() - (r.created || 0) > ROOM_OLD) return err('그런 방이 없거나 이미 시작했어요. 코드를 확인해 주세요.');
       if (r.host && r.host.uid === me.uid) { enter(c); return true; }
       if (r.guest && r.guest.uid !== me.uid) return err('이미 다른 친구가 들어간 방이에요.');
@@ -687,6 +693,11 @@ var Duel = (function () {
     FBx.set('duel/rooms/' + code + '/recd/' + me.uid, true).then(function () { return FBx.set('duel/rec/' + me.uid, rec); }).catch(noop).then(paint);
   }
 
-  return { home: home, quit: quitAll, boot: boot, online: onlineText, busy: function () { return !!view || !!pendingJoin; },
+  // 👥 여럿이 대결(party.js)이 쓰는 것
+  function ctx() {
+    return { FB: FBx, me: me, rec: rec, rangeInfo: rangeInfo, pickQs: pickQs, normQ: normQ, gradeOf: gradeOf, gradeHtml: gradeHtml, recText: recText,
+      setView: function (v) { stopRoom(); closePop(); view = v; }, presence: presence, home: function () { home(); }, setRec: function (r) { rec = r; } };
+  }
+  return { home: home, ctx: ctx, quit: quitAll, boot: boot, online: onlineText, busy: function () { return !!view || !!pendingJoin; },
     gradeOf: gradeOf, GRADES: GRADES, _state: function () { return { code: code, room: room, rec: rec, view: view, hubState: hubState, hubSid: hubSid }; } };
 })();
