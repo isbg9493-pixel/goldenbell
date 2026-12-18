@@ -330,7 +330,7 @@ var Duel = (function () {
   // opt.range: 혼자 연습에서 처음 들어올 때 — 문제 범위부터 고르게 한다(대결이 끝나고 돌아올 때는 바로 홈)
   function home(opt) {
     if (opt && opt.range && !pendingJoin) { stopRoom(); closePop(); return rangeScreen(function () { home(); }); }
-    stopRoom(); view = 'home';
+    stopRoom(); if (window.Bot) Bot.stop(); view = 'home';
     if (!pendingJoin) app('<div class="pr-card pr-big"><p class="muted">대결을 준비하는 중…</p></div>');
     fbReady.then(function (FB) {
       FBx = FB;
@@ -422,6 +422,7 @@ var Duel = (function () {
         '<div class="pa-make"><b>👥 여럿이 (' + Party.MIN + '~' + Party.MAX + '명)</b>' +
           '<button class="btn" data-party="all">🏃 개인전 방<small>같은 문제를 다 같이</small></button>' +
           '<button class="btn" data-party="cup">🏆 토너먼트 방<small>1대1로 올라가기 · 관전</small></button></div>' +
+        (window.Bot ? Bot.homeHtml() : '') +
         '<div class="pr-ans" style="margin-top:10px"><input id="duCode" inputmode="numeric" maxlength="4" placeholder="방 코드 4자리"><button class="btn" id="duJoin">들어가기</button></div>' +
         '<div class="err" id="duErr" style="color:var(--bad);min-height:22px;margin-top:6px"></div></div>' +
       (top.length ? '<div class="pr-card du-a-top"><h3>🏆 우리 반 대결 순위</h3><ol class="du-top">' + top.map(function (x) { return '<li class="' + (x.uid === me.uid ? 'me' : '') + '"><span>' + gradeOf(x.p)[1] + ' ' + esc(x.n || '?') + '</span><span class="muted">' + recText(x) + ' · ' + (x.p || 0) + '점</span></li>'; }).join('') + '</ol></div>' : '') +
@@ -436,6 +437,7 @@ var Duel = (function () {
       await hubLogout(); drawHome();
     };
     $('duMake').onclick = function () { makeRoom(null); };
+    $('app').querySelectorAll('[data-bot]').forEach(function (b) { b.onclick = function () { Bot.start(b.dataset.bot); }; });
     $('app').querySelectorAll('[data-party]').forEach(function (b) { b.onclick = function () { Party.make(b.dataset.party); }; });
     $('duJoin').onclick = function () { joinRoom($('duCode').value); };
     $('duCode').onkeydown = function (e) { if (e.key === 'Enter') joinRoom($('duCode').value); };

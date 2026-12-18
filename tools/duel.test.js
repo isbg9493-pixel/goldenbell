@@ -409,6 +409,36 @@ const waitFor = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now
     ok(Q[0].Party._bracket(s8, {})[0].filter((m) => m.bye).length === 3, '5명이면 부전승이 세 짝에 하나씩 나뉨');
   }
 
+  console.log('⑧ 🤖 봇 대결 (API 없음 · 1대1 전적에 안 들어감)');
+  {
+    const R = page('UR1', 'R1', { name: '9 봇친구' }); await sleep(120);
+    await goDuel(R); await waitFor(() => $(R, 'duMake'));
+    ok(R.document.querySelectorAll('[data-bot]').length === 3 && /아직 안 해 봤어요/.test(text(R)), '대결 홈에 봇 3단계(새싹·보통·골든벨)');
+    const rec0 = JSON.stringify(getAt('duel/rec/UR1'));
+    R.document.querySelector('[data-bot="easy"]').click();
+    ok(await waitFor(() => R.Bot._state() && /새싹봇/.test(text(R))), '봇을 누르면 바로 시작(방·친구 필요 없음) ' + text(R).slice(0, 80));
+    ok((getAt('duel/lobby/UR1') || {}).st === 'duel', '봇 대결 중에는 친구 목록에 "대결 중"');
+    const st = R.Bot._state(), qs = st.qs;
+    for (let i = 0; i < qs.length; i++) {
+      ok(await waitFor(() => R.Bot._state() && R.Bot._state().i === i && $(R, 'boBar')), (i + 1) + '번 문제');
+      if (i === 0) dump(R, 'bo-q');
+      const q = qs[i], a = right(q);
+      if (q.type === '단답') { $(R, 'boAns').value = a; $(R, 'boSend').click(); } else R.document.querySelector('[data-a="' + a + '"]').click();
+      ok(await waitFor(() => /정답/.test(text(R)) && R.document.querySelector('.du-vs'), 6000), '  → 정답 공개(나 · 봇)');
+    }
+    ok(await waitFor(() => $(R, 'boAgain')), '7문제 끝나면 결과');
+    dump(R, 'bo-end');
+    const br = R.store('gb_bot').easy;
+    ok(br && br.w + br.l + br.d === 1, '봇 기록은 이 기기에 따로 (' + JSON.stringify(br) + ')');
+    ok(JSON.stringify(getAt('duel/rec/UR1')) === rec0, '1대1 전적·대결 점수(duel/rec)는 그대로');
+    // 봇 정답률: 많이 뽑아 보면 난이도대로
+    const hit = { easy: 0, hard: 0 };
+    for (const lv of ['easy', 'hard']) for (let k = 0; k < 150; k++) { R.Bot.start(lv); if (R.Bot._plan().ok) hit[lv]++; R.Bot.stop(); }
+    ok(hit.hard > hit.easy + 30, '골든벨봇이 새싹봇보다 훨씬 잘 맞힘 (150번 중 ' + hit.easy + ' / ' + hit.hard + ')');
+    R.Duel.home();
+    ok(await waitFor(() => $(R, 'duMake') && /이김|짐|비김/.test(text(R))), '대결 홈 봇 단추에 기록이 보임');
+  }
+
   console.log('⑥ 등급');
   const g = A.Duel.gradeOf;
   ok(g(0)[2] === '새싹' && g(10)[2] === '도전자' && g(59)[2] === '실력자' && g(160)[2] === '골든벨 왕', '대결 점수 → 등급');
