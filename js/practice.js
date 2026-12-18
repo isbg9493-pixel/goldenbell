@@ -93,19 +93,20 @@
     if (!SET.subs) SET.subs = {};   // 정하지 않은 소단원(새 과목 포함)은 고른 것으로 본다
     var b = best();
     var opt = function (k, v, label) { return '<button data-k="' + k + '" data-v="' + v + '" class="' + (String(SET[k]) === String(v) ? 'on' : '') + '">' + label + '</button>'; };
-    $('app').innerHTML =
+    // 🖥️ 넓은 화면(아이패드·PC)에서는 두 칸: 왼쪽 = 대결·오답 공책·①②③·시작 / 오른쪽 = ④ 범위 (css .pr-home 의 grid-template-areas)
+    $('app').innerHTML = '<div class="pr-home"><div class="pr-a-head">' +
       '<div style="text-align:center">' + bellSVG(110) + '</div><h1 class="pr-title">골든벨 혼자 연습</h1>' +
       (EXTRA ? '<p class="pr-best">📚 선생님이 연 문제 ' + EXTRA + '개도 함께 나와요</p>' : '') +
-      '<p class="pr-best">🏆 내 최고 기록 — 골든벨 <b>' + b.bell + '</b>문제 연속 · 연습 <b>' + b.prac + '</b>점</p>' +
-      '<div class="pr-card du-entry"><h3>⚔️ 친구와 1대1 대결</h3><p class="muted" style="margin:0 0 10px">같은 문제 7개를 동시에 풀어 겨뤄요. 전적과 등급이 쌓여요!</p><p class="du-online" id="duOnline">' + esc(window.Duel ? Duel.online() : '') + '</p><button class="btn gold pr-go" id="duel">⚔️ 1대1 대결 하러 가기</button></div>' +
-      (noteList().length ? '<div class="pr-card"><h3>📝 오답 공책 <span class="muted" style="font-size:15px">' + noteList().length + '문제</span></h3><p class="muted" style="margin:0 0 10px">전에 틀렸던 문제만 모아서 다시 풀어요. 맞히면 공책에서 지워져요.</p><button class="btn pr-go" id="note">📝 틀렸던 문제 다시 풀기</button></div>' : '') +
-      '<div class="pr-card"><h3>① 어떻게 할까요?</h3><div class="pr-opts">' +
+      '<p class="pr-best">🏆 내 최고 기록 — 골든벨 <b>' + b.bell + '</b>문제 연속 · 연습 <b>' + b.prac + '</b>점</p></div>' +
+      '<div class="pr-card du-entry pr-a-duel"><h3>⚔️ 친구와 1대1 대결</h3><p class="muted" style="margin:0 0 10px">같은 문제 7개를 동시에 풀어 겨뤄요. 전적과 등급이 쌓여요!</p><p class="du-online" id="duOnline">' + esc(window.Duel ? Duel.online() : '') + '</p><button class="btn gold pr-go" id="duel">⚔️ 1대1 대결 하러 가기</button></div>' +
+      (noteList().length ? '<div class="pr-card pr-a-note"><h3>📝 오답 공책 <span class="muted" style="font-size:15px">' + noteList().length + '문제</span></h3><p class="muted" style="margin:0 0 10px">전에 틀렸던 문제만 모아서 다시 풀어요. 맞히면 공책에서 지워져요.</p><button class="btn pr-go" id="note">📝 틀렸던 문제 다시 풀기</button></div>' : '') +
+      '<div class="pr-a-opts"><div class="pr-card"><h3>① 어떻게 할까요?</h3><div class="pr-opts">' +
         opt('mode', 'bell', '🔔 골든벨 (틀리면 끝)') + opt('mode', 'prac', '📚 연습 (끝까지)') + '</div></div>' +
       '<div class="pr-card"><h3>② 몇 문제?</h3><div class="pr-opts">' + opt('n', 10, '10문제') + opt('n', 20, '20문제') + opt('n', 30, '30문제') +
         opt('timer', true, '⏱ 시간 제한 (20초·단답 30초)') + opt('timer', false, '⏱ 시간 제한 없음') + '</div></div>' +
-      '<div class="pr-card"><h3>③ 내 캐릭터</h3><div class="pr-opts">' + opt('g', 'm', '🧒 남학생') + opt('g', 'f', '👧 여학생') + '</div></div>' +
-      '<div class="pr-card"><h3>④ 범위 <span class="muted" style="font-size:15px">과목을 누르면 단원이 펼쳐져요</span></h3>' + rangeHtml() +
-      '</div><button class="btn gold pr-go" id="go">시작! 🔔</button>';
+      '<div class="pr-card"><h3>③ 내 캐릭터</h3><div class="pr-opts">' + opt('g', 'm', '🧒 남학생') + opt('g', 'f', '👧 여학생') + '</div></div></div>' +
+      '<div class="pr-card pr-a-range"><h3>④ 범위 <span class="muted" style="font-size:15px">과목을 누르면 단원이 펼쳐져요</span></h3>' + rangeHtml() +
+      '</div><div class="pr-a-go"><button class="btn gold pr-go" id="go">시작! 🔔</button></div></div>';
     $('app').querySelectorAll('.pr-opts button').forEach(function (bt) {
       bt.onclick = function () { var v = bt.dataset.v; SET[bt.dataset.k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v; SFX.tick(); save(); home(); };
     });
@@ -136,12 +137,12 @@
     if (q.type === 'OX') ch = '<div class="pr-ch ox"><button data-a="O">O</button><button data-a="X">X</button></div>';
     else if (q.type === '객관식') ch = '<div class="pr-ch">' + q.ch.map(function (c, i) { return c ? '<button data-a="' + (i + 1) + '">' + MARKS[i] + ' ' + esc(c) + '</button>' : ''; }).join('') + '</div>';
     else ch = '<div class="pr-ans"><input id="ans" autocomplete="off" placeholder="답을 써 주세요"><button class="btn gold" id="send">내기</button></div>';
-    $('app').innerHTML = '<div class="pr-card">' +
+    $('app').innerHTML = '<div class="pr-play"><div class="pr-card">' +
       '<div class="pr-top"><span>' + (P.i + 1) + ' / ' + P.qs.length + ' <span class="diff d' + q.diff + '" style="padding:2px 10px;border-radius:99px;color:#111">' + q.diff + '</span></span>' +
       '<span class="muted">' + esc(q.subj) + ' · ' + esc(q.sub) + '</span><span class="pr-lives">' + lives + ' ✅ ' + P.ok + '</span></div>' +
       (SET.timer ? '<div class="pr-bar"><i id="bar" style="width:100%"></i></div>' : '') +
       '<div class="pr-q">' + esc(q.q) + (q.img ? '<img src="' + esc(q.img) + '" alt="">' : '') + '</div>' + ch +
-      '<div id="res"></div></div><div class="pr-row"><button class="btn ghost" id="quit">그만하기</button></div>';
+      '<div id="res"></div></div><div class="pr-row"><button class="btn ghost" id="quit">그만하기</button></div></div>';
     $('app').querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { judge(b.dataset.a, b); }; });
     if ($('send')) { $('send').onclick = function () { judge($('ans').value); }; $('ans').onkeydown = function (e) { if (e.key === 'Enter') judge($('ans').value); }; setTimeout(function () { $('ans') && $('ans').focus(); }, 50); }
     $('quit').onclick = function () { stopTimer(); finish(true); };
@@ -189,11 +190,11 @@
     var allOk = P.ok === P.qs.length;
     if (allOk && !quit) { FX.confetti(220); SFX.go(); } else if (rec) FX.confetti(120);
     var title = allOk && !quit ? (bell ? '🔔 골든벨을 울렸어요!' : '모두 맞혔어요!') : bell ? P.ok + '문제 연속 정답!' : P.qs.length + '문제 중 ' + P.ok + '개 정답';
-    $('app').innerHTML = '<div class="pr-card pr-big">' + AV.svg({ g: SET.g, pose: allOk ? 'cheer' : 'show', face: allOk ? 'happy' : 'smile', board: { kind: 'text', text: bell ? P.ok + '연속' : P.score + '점' } }) +
+    $('app').innerHTML = '<div class="pr-play pr-end"><div class="pr-card pr-big">' + AV.svg({ g: SET.g, pose: allOk ? 'cheer' : 'show', face: allOk ? 'happy' : 'smile', board: { kind: 'text', text: bell ? P.ok + '연속' : P.score + '점' } }) +
       '<h2>' + title + '</h2>' + (!bell ? '<p>점수 <b>' + P.score + '</b>점 (하 1 · 중 2 · 상 3)</p>' : '') +
       (rec ? '<p>🏆 <b>내 최고 기록!</b></p>' : '') + '<p class="muted">혼자 연습은 기록만 남고 MKL은 쌓이지 않아요.</p></div>' +
       (P.miss.length ? '<div class="pr-card"><h3>📝 틀린 문제</h3><ol class="pr-miss">' + P.miss.map(function (q) { return '<li>' + esc(q.q) + '<br>정답 <span class="a">' + esc(Bank.answerText(q)) + '</span>' + (q.exp ? ' <span class="muted">— ' + esc(q.exp) + '</span>' : '') + '</li>'; }).join('') + '</ol></div>' : '') +
-      '<div class="pr-row">' + (P.miss.length ? '<button class="btn gold" id="again">틀린 문제 다시 풀기</button>' : '') + '<button class="btn" id="new">새로 시작</button><button class="btn ghost" id="home">처음으로</button></div>';
+      '<div class="pr-row">' + (P.miss.length ? '<button class="btn gold" id="again">틀린 문제 다시 풀기</button>' : '') + '<button class="btn" id="new">새로 시작</button><button class="btn ghost" id="home">처음으로</button></div></div>';
     if ($('again')) $('again').onclick = function () { start(P.miss, P.note); };
     $('new').onclick = function () { start(); };
     $('home').onclick = home;

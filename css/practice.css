@@ -131,3 +131,73 @@
 .du-no { display: inline-block; min-width: 24px; padding: 0 6px; border-radius: 8px; background: rgba(255,255,255,.12); font-size: 14px; text-align: center; }
 .du-f.away .du-st { color: var(--gold); }
 @media (max-width: 560px) { .du-code span { width: 54px; height: 68px; font-size: 40px; } .du-count { font-size: 96px; } .du-score { font-size: 15px; } .du-score b { font-size: 22px; } .du-me .av { width: 76px; } }
+
+/* ───────── 🖥️ 넓은 화면: 아이패드·PC (2026-12-18) ─────────
+   예전엔 폰에 맞춘 760px 한 줄이라 아이패드·PC 에서 가운데에만 몰려 있었다.
+   900px 넘으면: 혼자 연습 처음 화면·대결 홈은 두 칸(grid-template-areas), 문제·결과·대결 화면은 가운데 넓은 판(.pr-play).
+   폰(560px 아래)·작은 창은 예전 한 줄 그대로 — 영역 이름만 붙어 있고 DOM 순서대로 쌓인다. */
+.pr-play { max-width: 1000px; margin: 0 auto; }
+@media (min-width: 900px) {
+  .pr-wrap { max-width: min(1320px, 96vw); padding: 26px 28px 60px; }
+  .pr-card { padding: 22px 24px; border-radius: 22px; }
+  .pr-card h3 { font-size: 23px; }
+  .pr-opts button { font-size: 18px; min-height: 56px; padding: 12px 18px; flex: 1 1 150px; }   /* 줄을 꽉 채워 고르게 */
+
+  /* 혼자 연습 처음 화면: 왼쪽 설정 / 오른쪽 범위 */
+  .pr-home { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 26px; align-items: start;
+    grid-template-areas: "head head" "duel range" "note range" "opts range" "go range"; }
+  .pr-home > .pr-a-head { grid-area: head; display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; margin-bottom: 4px; }
+  .pr-home > .pr-a-head > div:first-child svg { width: 76px; height: auto; }
+  .pr-home > .pr-a-head .pr-title { font-size: 40px; margin: 0; }
+  .pr-home > .pr-a-head .pr-best { flex-basis: 100%; margin: 4px 0 0; font-size: 17px; }
+  .pr-home > .pr-a-duel { grid-area: duel; margin-top: 0; }
+  .pr-home > .pr-a-note { grid-area: note; }
+  .pr-home > .pr-a-opts { grid-area: opts; }
+  .pr-home > .pr-a-range { grid-area: range; margin-top: 0; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; }
+  .pr-home > .pr-a-go { grid-area: go; }
+  .pr-home .pr-a-opts .pr-card { margin: 14px 0; }
+  .pr-home .pr-sub { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .pr-home .pr-go { font-size: 26px; padding: 20px; }
+
+  /* 문제 화면: 글자 크게, 객관식 보기 2×2 */
+  .pr-play .pr-q { font-size: 30px; margin: 16px 0; }
+  .pr-play .pr-q img { max-height: 340px; }
+  .pr-play .pr-ch:not(.ox) { grid-template-columns: 1fr 1fr; }
+  .pr-play .pr-ch button { font-size: 22px; min-height: 76px; padding: 16px 20px; }
+  .pr-play .pr-ch.ox button { font-size: 64px; min-height: 120px; }
+  .pr-play .pr-ans input { font-size: 26px; padding: 14px 16px; }
+  .pr-play .pr-ans button { font-size: 20px; min-width: 110px; }
+  .pr-play .pr-top { font-size: 18px; }
+  .pr-play .pr-bar { height: 12px; }
+  .pr-play .pr-res .av { width: 140px; } .pr-play .pr-res .msg { font-size: 20px; }
+  .pr-play .pr-row .btn { min-width: 180px; font-size: 19px; }
+
+  /* 결과 화면: 결과 카드 | 틀린 문제 두 칸 */
+  .pr-end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; align-items: start; max-width: 1200px; }
+  .pr-end > .pr-card { margin-top: 0; }
+  .pr-end > .pr-row { grid-column: 1 / -1; }
+  .pr-end > .pr-card:only-of-type { grid-column: 1 / -1; max-width: 640px; justify-self: center; width: 100%; }
+
+  /* 대결 홈: 왼쪽 나·범위·코드·순위 / 오른쪽 친구 목록 */
+  .du-home { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 26px; align-items: start;
+    grid-template-areas: "title title" "me friends" "range friends" "code friends" "top friends" "back back"; }
+  .du-home > .du-a-title { grid-area: title; font-size: 40px; margin-bottom: 6px; }
+  .du-home > .du-a-me { grid-area: me; margin-top: 0; }
+  .du-home > .du-a-range { grid-area: range; }
+  .du-home > .du-a-friends { grid-area: friends; margin-top: 0; }
+  .du-home > .du-a-code { grid-area: code; }
+  .du-home > .du-a-top { grid-area: top; }
+  .du-home > .du-a-back { grid-area: back; }
+  .du-home .du-list { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .du-home .du-me .av { width: 120px; }
+  .du-home .du-code span { width: 64px; height: 80px; font-size: 46px; }
+
+  /* 대결 문제·결과 */
+  .pr-play .du-score { font-size: 22px; }
+  .pr-play .du-vs .av { width: 170px; }
+  .pr-play .du-count { font-size: 140px; }
+}
+@media (min-width: 1200px) {
+  .pr-home .pr-sub { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .du-home .du-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+}

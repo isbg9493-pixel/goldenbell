@@ -99,9 +99,11 @@ const waitFor = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now
   const put = (w, a, q) => { if (q.type === '단답') { $(w, 'ans').value = a; $(w, 'send').click(); } else w.document.querySelector('[data-a="' + a + '"]').click(); };
   A.document.querySelector('[data-k=mode][data-v=prac]').click(); await sleep(20);
   $(A, 'go').click(); await sleep(30);
+  dump(A, 'pr-q');
   const missed = curQ(A); put(A, wrongOf(missed), missed); await sleep(30);
+  dump(A, 'pr-res');
   ok(JSON.stringify(A.store('gb_pr_note')) === JSON.stringify([missed.id]), '틀린 문제가 오답 공책에 들어감');
-  $(A, 'quit').click(); await sleep(20); $(A, 'home').click(); await sleep(20);
+  $(A, 'quit').click(); await sleep(20); dump(A, 'pr-end'); $(A, 'home').click(); await sleep(20);
   ok($(A, 'note') && /1문제/.test(text(A)), '처음 화면에 오답 공책 1문제');
   $(A, 'note').click(); await sleep(30);
   ok(curQ(A).id === missed.id, '오답 공책을 누르면 그 문제가 나옴');
