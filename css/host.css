@@ -118,7 +118,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#ffc928}
 .tcard .nm.wait{font-size:20px;color:var(--sub)}
 .tcard .ld{margin:6px 0 10px;font-size:18px}
 .tcard .mem{display:flex;flex-wrap:wrap;gap:6px}
-.tcard .mem span{background:rgba(255,255,255,.08);padding:5px 10px;border-radius:99px;font-size:16px}
+.tcard .mem span{background:rgba(255,255,255,.08);padding:5px 10px;border-radius:99px;font-size:clamp(16px,1.5vw,26px)}
 .tbars{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .tbar2{display:grid;grid-template-columns:30px 120px 1fr 90px;align-items:center;gap:8px;font-size:17px}
 .tbar2 .rk{font-weight:900;color:var(--gold)}
@@ -126,9 +126,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#ffc928}
 .tbar2 .bg{height:22px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
 .tbar2 .bg i{display:block;height:100%;width:0;border-radius:99px;transition:width 1.2s cubic-bezier(.2,.9,.3,1)}
 .tbar2 .v{text-align:right;font-weight:800}
-.phasebadge{font-size:16px;padding:4px 12px}
+.phasebadge{font-size:clamp(16px,1.5vw,26px);padding:4px 12px}
 /* 결과 기록 보기 */
-.restbl{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+.restbl{width:100%;border-collapse:collapse;font-size:clamp(15px,1.4vw,24px);margin-top:8px}
 .restbl th,.restbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 .restbl th{color:var(--gold)}
 .gamehead{margin-top:16px;font-weight:900;font-size:17px}

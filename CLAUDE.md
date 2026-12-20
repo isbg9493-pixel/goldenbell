@@ -212,3 +212,9 @@ GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
 - **🏠 홈 화면 아이콘**: `icons/icon-180·512.png`(직접 그린 그림) + `manifest.webmanifest`. display 는 일부러 `browser`(홈 화면에 추가해도 사파리로 열림 — standalone 은 로그인·저장이 사파리와 따로 놀고 다른 앱으로 가는 새 탭이 겹친 창으로 열린다).
 - **📦 바깥 도구는 `vendor/` 에**(학교망이 외부 주소를 막아도 열리게, 같은 버전 파일 그대로): SheetJS 0.18.5 `xlsx.full.min.js`(문제 엑셀) · qrcodejs 1.0.0 `qrcode.min.js`. 글꼴(Jua·Pretendard)과 Firebase SDK 는 그대로 CDN — 글꼴은 못 받아도 기기 글꼴로 보이고, Firebase 는 서버가 막히면 어차피 못 쓴다. 버전을 올릴 때는 파일을 바꿔 넣는다.
 - **♿** 밝은 화면 고정(`color-scheme:light`) · 기기의 '움직임 줄이기'를 따른다(css 끝).
+
+## 디자인 기준 (2026-12-20 Apple 디자인 검토)
+- 흰 글씨 버튼·배지는 배경 대비 4.5:1 이상. 밝은 초록·민트·주황·분홍 바탕에는 진한 글씨를 쓰거나 바탕을 어둡게 한다.
+- 학생 화면에서 확대 막기(user-scalable=no, maximum-scale=1) 금지. 꼭 막아야 하면 이유를 이 파일에 적는다.
+- 본문 글씨 16px 이상, 보조 글씨도 12px 이상(가능하면 13px).
+- 교실 TV 화면 글씨는 clamp()로 화면 크기에 맞춰 키운다.

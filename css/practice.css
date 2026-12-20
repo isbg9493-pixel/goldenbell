@@ -9,6 +9,7 @@
 .pr-sub { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .pr-sub label { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.2); cursor: pointer; font-size: 16px; }
 .pr-sub label small { color: var(--sub); margin-left: auto; }
+.pr-sub input[type=checkbox] { width: 22px; height: 22px; flex: none; }
 .pr-best { text-align: center; color: var(--sub); }
 .pr-go { width: 100%; font-size: 22px; padding: 16px; margin-top: 6px; }
 .pr-top { display: flex; align-items: center; gap: 10px; justify-content: space-between; font-weight: 800; }
